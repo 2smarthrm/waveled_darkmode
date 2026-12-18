@@ -32,7 +32,7 @@ const hasLongDescription = (ex, min = 30) => {
 
 const isBrowser = typeof window !== "undefined";
 const protocol = isBrowser && window.location.protocol === "https:" ? "https" : "http";
-const BaseUrl = protocol === "https" ? "https://waveledserver.vercel.app" : "http://localhost:4000";
+const BaseUrl = protocol === "https" ? "https://waveserver.waveled.com" : "https://waveserver.waveled.com";
 const withHost = (u) => (u ? (isAbsoluteUrl(u) ? u : `${BaseUrl}${u}`) : "");
 
 // Slider settings para os Kits (react-slick)

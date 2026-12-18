@@ -14,7 +14,7 @@ const SingleServiceSection = () => {
                 <img src="/images/service/service-deatils.png" alt=""/>
                 <div className="tekup-service-details-item">
                   <h3>Overview</h3>
-                  <p>A content management system helps you create, manage, and publish content on the web. It also keep content organized and accessible so it can be used and repurposed effectively. There are various kinds of content management systems available—from cloud-based to a headless CMS—to meet every audience need.</p>
+                  <p>A content management system helps you create, manage, and publish content on the web. It also keep content organized and accessible so it can be used and repurposed effectively. There are various kinds of content management systems availablefrom cloud-based to a headless CMSto meet every audience need.</p>
                   <p>CMS provides user-friendly features for easy editing and is compatible with installing plugins and tools that provide even more features for advanced functions. API CMS’s are built to have an excellent user-friendly interface that is easy to use.</p>
                 </div>
                 <div className="tekup-service-details-item">

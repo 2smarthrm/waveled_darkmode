@@ -74,6 +74,48 @@ export default function RootLayout({ children }) {
           src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"
           async
         /> 
+         <Script
+        src="https://cdn.waplus.io/waplus-crm/settings/ossembed.js"
+        strategy="afterInteractive"
+        onLoad={() => {
+          const options = {
+            enabled: true,
+            chatButtonSetting: {
+              backgroundColor: "#16BE45",
+              ctaText: "",
+              borderRadius: "10000",
+              marginLeft: "20",
+              marginBottom: "20",
+              marginRight: "20",
+              position: "right",
+              textColor: "#ffffff",
+              phoneNumber: "",
+              messageText: "👋🏻Hello",
+              trackClick: true
+            },
+            brandSetting: {
+              brandName: "Waveled",
+              brandSubTitle: "Responde em 24 Horas",
+              headerTextColor: "#fff",
+              brandImg: "https://ik.imagekit.io/fsobpyaa5i/image-gen-16-1-jpg-2047%C3%971509--05-06-2026_12_24_PM.png",
+              phoneNumber: "+351962607803",
+              welcomeText:
+                "Que bom falar com você!\nSe tiver dúvidas ou quiser mais informações, é só chamar no chat ! 😊",
+              messageText: "Olá gostaria de saber mais sobre os produtos da waveled ",
+              backgroundColor: "#0a5f54",
+              ctaText: "Conversar no WhatsApp",
+              borderRadius: "1000",
+              autoShow: false,
+              btnColor: "#16BE45", 
+              trackClick: true
+            }
+          }; 
+          if (typeof window !== "undefined" && window.CreateWhatsappChatWidget) {
+            window.CreateWhatsappChatWidget(options);
+          }
+        }}
+      /> 
+        <Script src="/analytics.js" strategy="afterInteractive" />
       </head>
       <body  > 
         <Loading isLoading={isLoading} />

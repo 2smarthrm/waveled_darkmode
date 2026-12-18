@@ -18,6 +18,8 @@ import { GoArrowUpRight } from "react-icons/go";
 import LanguageSwitcher from "~/components/components/lang-switcher/lang-switcher";
 import { GoSun } from "react-icons/go";
 import { RiMoonFoggyLine } from "react-icons/ri";
+import CookiesPopup from "./CookiesPopup";
+import SearchModal from "./SearchModal";
 
 const ProductMegaMenu = dynamic(() => import("./ProductMegaMenu"), {
   ssr: false,
@@ -52,12 +54,12 @@ const protocol =
   isBrowser && window.location.protocol === "https:" ? "https" : "http";
 const API_BASE =
   protocol === "https"
-    ? "https://waveledserver.vercel.app"
-    : "http://localhost:4000";
+    ? "https://waveserver.waveled.com"
+    : "https://waveserver.waveled.com";
 const IMG_HOST =
   protocol === "https"
-    ? "https://waveledserver.vercel.app"
-    : "http://localhost:4000";
+    ? "https://waveserver.waveled.com"
+    : "https://waveserver.waveled.com";
 
 const LOGO_DARK =
   "https://ik.imagekit.io/fsobpyaa5i/Waveled_logo-02%20(1)%20(4).png";
@@ -390,21 +392,29 @@ const HeaderFourInner = () => {
     ? "Waveled (logo preto)"
     : "Waveled (logo branco)";
 
+  // ─── ALTERAÇÃO PRINCIPAL ───────────────────────────────────────────────────
+  // Modo padrão agora é BRANCO (light). O dark só é ativado se o utilizador
+  // tiver guardado explicitamente "false" no localStorage (ou seja, clicou
+  // no toggle pelo menos uma vez para ativar o dark).
   function checkDarkMode() {
-    let status = true;
-    if (!localStorage.getItem("theme-status")) {
-      localStorage.setItem("theme-status", "true");
-      document.body.classList.add("dark-wave");
-      status = true;
-    } else if (localStorage.getItem("theme-status") === "true") {
-      document.body.classList.add("dark-wave");
-      status = true;
-    } else {
+    const stored = localStorage.getItem("theme-status");
+
+    if (stored === null) {
+      // Primeira visita → padrão é LIGHT (sem dark-wave)
+      localStorage.setItem("theme-status", "false");
       document.body.classList.remove("dark-wave");
-      status = false;
+      setIsSiteDark(false);
+    } else if (stored === "true") {
+      // Utilizador escolheu dark manualmente
+      document.body.classList.add("dark-wave");
+      setIsSiteDark(true);
+    } else {
+      // stored === "false" → light mode
+      document.body.classList.remove("dark-wave");
+      setIsSiteDark(false);
     }
-    setIsSiteDark(status);
   }
+  // ──────────────────────────────────────────────────────────────────────────
 
   function ToggleTheme() {
     const isDark = localStorage.getItem("theme-status");
@@ -545,14 +555,11 @@ const HeaderFourInner = () => {
                 <div className="mobile-menu-head">
                   <div>
                     <Link href={"/"}>
-                      <img
-                        src={logoSrc}
-                        alt={logoAlt}
-                        style={{ maxWidth: "160px", marginLeft: "20px" }}
-                        onError={(e) => {
-                          e.currentTarget.src = LOGO_DARK;
-                        }}
-                      />
+                        <img className="logo-light"  src={LOGO_LIGHT}  style={{ maxWidth: "160px", marginLeft: "20px" }}
+                        onError={(e) => { e.currentTarget.src = LOGO_DARK;}}/>
+
+                        <img className="logo-dark"  src={LOGO_DARK}  style={{ maxWidth: "160px", marginLeft: "20px" }}
+                        onError={(e) => { e.currentTarget.src = LOGO_DARK;}}/>
                     </Link>
                   </div>
                   <div className="current-menu-title"></div>
@@ -605,9 +612,14 @@ const HeaderFourInner = () => {
                       </Link>
                     )}
                   </li>
+                  <li className="nav-item mob-config desk-config">
+                   <Link   href="/configurator"   className="btn-wave"  onClick={onMegaLinkClick}   >
+                      Configurador LED
+                   </Link>
+                  </li>
                   <li className="nav-item">
                     {WindowSize <= 900 ? (
-                      <Link  className="nav-link-item drop-trigger"  href="contact-us">
+                      <Link  className="nav-link-item drop-trigger"  href="/contact-us">
                         Contactos
                       </Link>
                     ) : (
@@ -618,13 +630,25 @@ const HeaderFourInner = () => {
               </nav>
             </div>
             <div className="header-btn d-flex header-btn-l1 ms-auto">
+                <div style={{ marginRight:"20px",marginTop:"5px"}}>
+                <SearchModal />
+                </div>
+                <li className="nav-item  nav-btn-config">
+                <Link
+                  href="/configurator"
+                  className="btn-wave"
+                  onClick={onMegaLinkClick}
+                >
+                  Configurador LED
+                </Link>
+              </li> 
               <li className="nav-item contact-badge ">
                 <Link
-                  href="contact-us"
+                  href="/contact-us"
                   className="nav-link-item"
                   onClick={onMegaLinkClick}
                 >
-                  Contactos
+                  Falar com Especialista
                 </Link>
               </li> 
               <div className="tekup-header-icon">
@@ -682,7 +706,7 @@ const HeaderFourInner = () => {
 
             <p className="mb-3">
               <strong>
-                Soluções LED que unem eficiência, qualidade e design moderno
+                Soluções LED que unem eficiência, qualidade e design moderno
               </strong>
               <br />A Waveled é uma empresa inovadora especializada em soluções
               LED de iluminação e display. Apoiamos marcas, eventos e espaços
@@ -744,6 +768,7 @@ const HeaderFourInner = () => {
 const HeaderFour = () => (
   <Suspense fallback={null}>
     <HeaderFourInner />
+    <CookiesPopup />
   </Suspense>
 );
 

@@ -857,8 +857,8 @@
 
     const CATALOG = {
       software: [
-        { label: "2smart HR Cloud — Licença (1º Ano)", price: 6.60, type: "mensal_colab", hint: "€ / colaborador (mês)" },
-        { label: "2smart HR Cloud — Subscrição Anual", price: 4.50, type: "anual_colab", hint: "€ / colaborador / ano" }
+        { label: "2smart HR Cloud  Licença (1º Ano)", price: 6.60, type: "mensal_colab", hint: "€ / colaborador (mês)" },
+        { label: "2smart HR Cloud  Subscrição Anual", price: 4.50, type: "anual_colab", hint: "€ / colaborador / ano" }
       ],
       modules: [
         { label: "Geolocalização & Geofencing", price: 1.00, model: "mensal_colab", hint: "€ / mês por colaborador" },
@@ -869,7 +869,7 @@
         { label: "2S-M6PRO - Terminal 2Smart HR Rec. Facial + imp. Digital + RFID 125KHz LCD 4.3″ Luz Visível Wifi", price: 318.00, cat: "Acessos + Assiduidade" },
         { label: "2S-M5PRO -  Terminal 2Smart HR Rec. Facial + imp. Digital + RFID 125KHz LCD 2.8″ Luz Visível Wifi", price: 261.00, cat: "Acessos + Assiduidade" },
         { label: "2S-M2PRO - Terminal 2Smart HR Rec. Facial + imp. Digital + RFID 125KHz LCD 2.8″ Luz Visível Wifi", price: 195.00, cat: "Acessos + Assiduidade" },
-        { label: "TA500 — Terminal Controlo Assiduidade (Impressão Digital)", price: 269.00, cat: "Assiduidade" }
+        { label: "TA500  Terminal Controlo Assiduidade (Impressão Digital)", price: 269.00, cat: "Assiduidade" }
       ],
       accessories: [
         { label: "Instalação (serviço)", price: 220.00, type: "oneoff", hint: "€" },
@@ -881,8 +881,8 @@
         { label: "Licença", price: 1.50, base: "colaborador" }
       ],
       tech: [
-        { label: "Implementação e formação remota — até 50 colaboradores", hours: 4, price: 145.00 },
-        { label: "Implementação e formação  remota — até 120 colaboradores", hours: 5, price: 160.00 }
+        { label: "Implementação e formação remota  até 50 colaboradores", hours: 4, price: 145.00 },
+        { label: "Implementação e formação  remota  até 120 colaboradores", hours: 5, price: 160.00 }
       ],
       support: [
         { label: "2SMART_SERVICE_5", includes: "5h / ano", price: 200.00 },
@@ -1193,7 +1193,7 @@
         tdUnit.appendChild(unit);
 
         const tdCat = document.createElement("td");
-        tdCat.textContent = r.cat || "—";
+        tdCat.textContent = r.cat || "";
         tdCat.style.fontWeight = "800";
         tdCat.style.color = "#0b2e7a";
 
@@ -1347,7 +1347,7 @@
           if (base === "empresa") {
             r.collabs = 0;
             collabs.value = 0;
-            tdCollabs.innerHTML = '<span style="font-weight:900;color:#0b2e7a">—</span>';
+            tdCollabs.innerHTML = '<span style="font-weight:900;color:#0b2e7a"></span>';
           } else {
             tdCollabs.innerHTML = "";
             tdCollabs.appendChild(collabs);
@@ -1475,7 +1475,7 @@
         tdPack.appendChild(sel);
 
         const tdInc = document.createElement("td");
-        tdInc.textContent = r.includes || "—";
+        tdInc.textContent = r.includes || "";
         tdInc.style.fontWeight = "800";
         tdInc.style.color = "#0b2e7a";
 
@@ -1762,12 +1762,12 @@
 
         <div class="pdf-meta">
           <div class="pdf-meta-grid">
-            <div class="pdf-meta-item"><b>Cliente</b>${clientName ? `<span><b style="all:unset;font-weight:800;color:#0d1b2a">${escapeHtml(clientName)}</b></span>` : "—"}</div>
-            <div class="pdf-meta-item"><b>Projeto</b>${projectName ? `<span><b style="all:unset;font-weight:800;color:#0d1b2a">${escapeHtml(projectName)}</b></span>` : "—"}</div>
-            <div class="pdf-meta-item"><b>Referência</b>${refCode ? escapeHtml(refCode) : "—"}</div>
-            <div class="pdf-meta-item"><b>Validade</b>${validity ? escapeHtml(validity) : "—"}</div>
-            <div class="pdf-meta-item"><b>Comercial</b>${salesName ? escapeHtml(salesName) : "—"}${salesRole ? ` <span style="color:#5a6c87;font-weight:700">(${escapeHtml(salesRole)})</span>` : ""}</div>
-            <div class="pdf-meta-item"><b>Email</b>${salesEmail ? escapeHtml(salesEmail) : "—"}</div>
+            <div class="pdf-meta-item"><b>Cliente</b>${clientName ? `<span><b style="all:unset;font-weight:800;color:#0d1b2a">${escapeHtml(clientName)}</b></span>` : ""}</div>
+            <div class="pdf-meta-item"><b>Projeto</b>${projectName ? `<span><b style="all:unset;font-weight:800;color:#0d1b2a">${escapeHtml(projectName)}</b></span>` : ""}</div>
+            <div class="pdf-meta-item"><b>Referência</b>${refCode ? escapeHtml(refCode) : ""}</div>
+            <div class="pdf-meta-item"><b>Validade</b>${validity ? escapeHtml(validity) : ""}</div>
+            <div class="pdf-meta-item"><b>Comercial</b>${salesName ? escapeHtml(salesName) : ""}${salesRole ? ` <span style="color:#5a6c87;font-weight:700">(${escapeHtml(salesRole)})</span>` : ""}</div>
+            <div class="pdf-meta-item"><b>Email</b>${salesEmail ? escapeHtml(salesEmail) : ""}</div>
           </div>
         </div>
 
@@ -2023,7 +2023,7 @@
       bindPdfDownloadModal();
     }
 
-    addRow("software", { id: uid(), label: "2smart HR Cloud — Licença (1º Ano)", qty: 50, unit: 6.60, kind: "mensal" });
+    addRow("software", { id: uid(), label: "2smart HR Cloud  Licença (1º Ano)", qty: 50, unit: 6.60, kind: "mensal" });
     $("refCode").value = "";
 
     render();

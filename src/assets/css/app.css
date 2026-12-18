@@ -6682,10 +6682,31 @@ a.tekup-comment-reply:hover {
   border: 1px solid #E7E7E8;
   padding: 50px;
 }
+
+
+
+
+ 
+
 @media (max-width: 991px) {
   .tekup-main-form {
     margin-top: 40px;
   }
+
+
+  body .nav-btn-config{
+    display: none; 
+  }
+
+
+  body #append-menu-header .btn-wave{
+     margin-top:20px !important;
+     color:#ffff !important;
+     padding:10px 0px !important;
+     height:40px  !important;
+  }
+
+
 }
 @media (max-width: 767px) {
   .tekup-main-form {
@@ -7049,3 +7070,4 @@ body .products-carousel {
 body .carousel-featured-products{
   width:100% !important; 
 }
+

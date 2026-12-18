@@ -8,7 +8,7 @@ import "react-awesome-lightbox/build/style.css";
  
 const isBrowser = typeof window !== "undefined";
 const protocol = isBrowser && window.location.protocol === "https:" ? "https" : "http";
-const API_BASE = protocol === "https"  ?  'https://waveledserver.vercel.app' : "http://localhost:4000";
+const API_BASE = protocol === "https"  ?  'https://waveserver.waveled.com' : "https://waveserver.waveled.com";
 
  
 const withHost = (u) => {
@@ -74,7 +74,7 @@ function CategoryGridGalery({ categoryId = null, productId = null, productCode =
     () =>
       items.map((it) => ({
         url: it.image,
-        title: it.title + (it.description ? ` — ${it.description}` : ""),
+        title: it.title + (it.description ? `  ${it.description}` : ""),
       })),
     [items]
   );
@@ -194,7 +194,7 @@ function CategoryGridGalery({ categoryId = null, productId = null, productCode =
         <Lightbox
           images={items.map((it) => ({
             url: it.image,
-            title: it.title + (it.description ? ` — ${it.description}` : ""),
+            title: it.title + (it.description ? `  ${it.description}` : ""),
           }))}
           startIndex={lbIndex}
           onClose={() => setLbIndex(-1)}

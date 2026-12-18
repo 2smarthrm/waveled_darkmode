@@ -1,1 +1,1015 @@
+  
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
  
+const isBrowser = typeof window !== "undefined";
+const protocol = isBrowser && window.location.protocol === "https:" ? "https" : "http";
+const BaseUrl = protocol === "https"  ?  'https://waveserver.waveled.com' : "https://waveserver.waveled.com";
+
+ 
+const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
+ 
+const PHONE_DIGITS_MIN = 9;
+const PHONE_DIGITS_MAX = 15;
+const onlyDigitsPlus = (s) => s.replace(/[^\d+]/g, "");
+const countDigits = (s) => (s.match(/\d/g) ?? []).length;
+
+ 
+const initialState = {
+  nome: "",
+  telefone: "",
+  email: "",
+  tipo: "info", 
+  mensagem: "", 
+  solucao: "",
+  datas: "",
+  local: "",
+  dimensoes: "",
+  orcamentoPrevisto: "",
+  precisaMontagem: "sim",
+  consent: false,
+  _hp: "", 
+};
+
+function getUtmFromUrl() {
+  if (typeof window === "undefined") return null;
+  const p = new URLSearchParams(window.location.search);
+  const keys = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+  const out = {};
+  let has = false;
+  keys.forEach((k) => {
+    const v = p.get(k);
+    if (v) {
+      out[k] = v;
+      has = true;
+    }
+  });
+  return has ? out : null;
+}
+
+export default function ContactSection() {
+  const [form, setForm] = useState(initialState);
+  const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [status, setStatus] = useState("idle");  
+  const [serverMsg, setServerMsg] = useState("");
+
+ 
+  const [meta, setMeta] = useState({ utm: null, page: "" });
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setMeta({
+        utm: getUtmFromUrl(),
+        page: window.location.pathname || "",
+      });
+    }
+  }, []);
+
+  const showQuoteFields = form.tipo === "quote";
+
+  const onChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setForm((f) => ({ ...f, [name]: type === "checkbox" ? checked : value }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  };
+ 
+  const validate = () => {
+    const e = {};
+    if (!form.nome.trim()) e.nome = "Indica o teu nome !";
+    if (!form.email.trim()) {
+      e.email = "Indica o teu email !";
+    } else if (!EMAIL_RX.test(form.email.trim())) {
+      e.email = "Email inválido !";
+    }
+
+    if (!form.telefone.trim()) {
+      e.telefone = "Indica um contacto telefónico.";
+    } else {
+      const digits = countDigits(form.telefone);
+      if (digits < PHONE_DIGITS_MIN || digits > PHONE_DIGITS_MAX) {
+        e.telefone = "Telefone inválido (9–15 dígitos).";
+      }
+    }
+
+    if (!form.mensagem.trim()) e.mensagem = "Escreve a tua mensagem !";
+    if (!form.consent) e.consent = "É necessário consentimento para contacto !";
+
+    if (showQuoteFields) {
+      if (!form.solucao.trim()) e.solucao = "Seleciona a solução pretendida !";
+      if (!form.datas.trim()) e.datas = "Indica datas ou período !";
+      if (!form.local.trim()) e.local = "Indica o local (cidade/venue) !";
+      if (!form.dimensoes.trim()) e.dimensoes = "Indica dimensões/área aproximada !";
+    }
+
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const buildPayload = () => { 
+    const normalizedPhone = onlyDigitsPlus(form.telefone).replace(/(\+\d{2,3})(\d+)/, "$1 $2");
+
+    return {
+      _hp: form._hp || "",
+      tipo: form.tipo,
+      nome: form.nome.trim(),
+      telefone: normalizedPhone,
+      email: form.email.trim(),
+      solucao: showQuoteFields ? form.solucao.trim() : "outro",
+      datas: showQuoteFields ? form.datas.trim() : "n/d",
+      local: showQuoteFields ? form.local.trim() : "n/d",
+      dimensoes: showQuoteFields ? form.dimensoes.trim() : "n/d",
+      orcamentoPrevisto: showQuoteFields ? form.orcamentoPrevisto.trim() : "",
+      precisaMontagem: showQuoteFields ? form.precisaMontagem : "nao",
+      mensagem: form.mensagem.trim(),
+      consent: true, 
+      utm: meta.utm,
+      page: meta.page,
+    };
+  };
+
+ 
+  const toFieldErrors = (json) => {
+    const fieldErrors = {};
+ 
+    if (Array.isArray(json?.errors)) {
+      json.errors.forEach((i) => {
+        const field = i?.param || i?.path?.[0] || i?.field || "";
+        if (field) fieldErrors[field] = i?.msg || i?.message || "Campo inválido !";
+      });
+    }
+
+ 
+    if (Array.isArray(json?.issues)) {
+      json.issues.forEach((i) => {
+        const path = i?.path;
+        const field =
+          (Array.isArray(path) && path[path.length - 1]) ||
+          i?.param ||
+          i?.field ||
+          "";
+        if (field) fieldErrors[field] = i?.message || i?.msg || "Campo inválido !";
+      });
+    }
+ 
+    if (Array.isArray(json?.details)) {
+      json.details.forEach((i) => {
+        const path = i?.path;
+        const field =
+          (Array.isArray(path) && path[path.length - 1]) ||
+          i?.context?.key ||
+          i?.param ||
+          "";
+        if (field) fieldErrors[field] = i?.message || "Campo inválido !";
+      });
+    }
+
+    return fieldErrors;
+  };
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setStatus("idle");
+    setServerMsg("");
+
+    if (!validate()) {
+      console.warn("[ContactSection] Validação cliente falhou.", { form, errorsCandidate: errors });
+      return;
+    }
+
+    const payload = buildPayload();
+    setSubmitting(true);
+
+    try {
+      const res = await fetch(`${BaseUrl}/api/public/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",  
+        body: JSON.stringify(payload),
+      });
+
+      let json = null;
+      try {
+        json = await res.json();
+      } catch {
+        json = null;
+      }
+
+      if (!res.ok) { 
+        console.error("[ContactSection] Erro no envio", {
+          status: res.status,
+          statusText: res.statusText,
+          json,
+          payload,
+          endpoint: `${BaseUrl}/api/public/contact`,
+        });
+
+        if (res.status === 422) {
+          const fieldErrors = toFieldErrors(json);
+          if (Object.keys(fieldErrors).length) {
+            setErrors(fieldErrors);
+          }
+          setStatus("error");
+          setServerMsg(json?.error || json?.message || "Validação falhou. Verifica os campos destacados.");
+        } else if (res.status === 401 || res.status === 403) {
+          setStatus("error");
+          setServerMsg("Não autorizado. Verifica as credenciais/CORS do servidor.");
+        } else {
+          setStatus("error");
+          setServerMsg(json?.error || json?.message || "Falha no envio. Tenta novamente.");
+        }
+        return;
+      }
+ 
+      console.info("[ContactSection] Enviado com sucesso.", { json, payload });
+      setStatus("success");
+      setServerMsg(json?.message || "Pedido recebido com sucesso.");
+      setForm(initialState);
+      setErrors({});
+    } catch (err) {
+      console.error("[ContactSection] Exceção no fetch", err);
+      setStatus("error");
+      setServerMsg("Ocorreu um problema ao enviar. Verifica a tua ligação e tenta novamente.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+ return (
+  <>
+    <div className="section tekup-section-padding">
+      <div className="container">
+        <div className="row align-items-start"> 
+          <div className="col-xl-5 col-lg-6 d-flex align-items-center">
+            <div className="tekup-default-content">
+              <h2>Soluções LED que unem eficiência, qualidade e design moderno</h2>
+              <p  style={{fontSize:"18px"}}>
+                A <strong>Waveled</strong> é uma empresa inovadora especializada em soluções LED de{" "}
+                <em>iluminação</em> e <em>display</em>. Apoiamos marcas, eventos e espaços comerciais com projetos
+                chave-na-mão: consultoria, conceção, instalação, operação e manutenção. O nosso foco é garantir{" "}
+                <strong>impacto visual</strong>, <strong>eficiência energética</strong> e{" "}
+                <strong>fiabilidade</strong>.
+              </p>
+
+              <div className="tekup-contact-info-wrap wrap2">
+                <div className="tekup-contact-info mb-0">
+                  <i className="ri-map-pin-2-fill" aria-hidden="true"></i>
+                  <h5>Endereço</h5>
+                  <p>
+                    Rua Fernando Farinha nº 2A e 2B
+                    <br />
+                    Braço de Prata, 1950-448 Lisboa
+                  </p>
+                </div>
+                <div className="tekup-contact-info col-lg-4 px-2  mb-0">
+                  <i className="ri-mail-fill" aria-hidden="true"></i>
+                  <h5>Contactos</h5>
+                  <p className="mb-1">
+                    <Link href="mailto:sales@waveled.com">sales@waveled.com</Link>
+                  </p>
+                  <p className="mb-0">
+                    <Link href="tel:+351210353555">+351 210 353 555</Link>
+                  </p>
+                </div>
+              </div>
+              <br />
+              <div className="image-area">
+                <img
+                  src="https://ik.imagekit.io/fsobpyaa5i/image-gen%20(16)%20(1).jpg"
+                  alt="Exemplo de instalação de ecrã LED"
+                />
+              </div>
+            </div>
+          </div>
+ 
+          <div className="col-xl-6 offset-xl-1 col-lg-6">
+            <div className="tekup-main-form">
+              <h3>Fale connosco</h3>
+              <p style={{fontSize:"17px"}} >Selecione o tipo de mensagem e descreva, de forma breve, o que pretende.</p>
+
+              {status === "success" && (
+                <div className="alert alert-success" role="alert" aria-live="polite">
+                  {serverMsg ||
+                    "Obrigado! Recebemos a sua mensagem e entraremos em contacto consigo brevemente."}
+                </div>
+              )}
+              {status === "error" && (
+                <div className="alert alert-danger" role="alert" aria-live="polite">
+                  {serverMsg ||
+                    "Ocorreu um problema no envio. Por favor, tente novamente."}
+                </div>
+              )}
+
+              <form onSubmit={onSubmit} noValidate> 
+                <input
+                  type="text"
+                  name="_hp"
+                  value={form._hp}
+                  onChange={onChange}
+                  style={{ position: "absolute", left: "-10000px", opacity: 0, height: 0, width: 0 }}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  autoComplete="off"
+                />
+
+                <div className="row">
+                  <div className="col-lg-12">
+                    <div className="tekup-main-field">
+                      <label htmlFor="tipo" className="form-label">
+                        Tipo de mensagem <span aria-hidden="true">*</span>
+                      </label>
+                      <select
+                        id="tipo"
+                        name="tipo"
+                        value={form.tipo}
+                        onChange={onChange}
+                        className={`form-select ${errors.tipo ? "is-invalid" : ""}`}
+                        aria-invalid={!!errors.tipo}
+                      >
+                        <option value="info">Pedido de informação</option>
+                        <option value="quote">Pedido de orçamento</option>
+                      </select>
+                      {errors.tipo && <div className="invalid-feedback">{errors.tipo}</div>}
+                    </div>
+                  </div>
+
+                  <div className="col-lg-6">
+                    <div className="tekup-main-field">
+                      <label htmlFor="nome" className="form-label">
+                        Nome <span aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="nome"
+                        name="nome"
+                        type="text"
+                        placeholder="O seu nome"
+                        value={form.nome}
+                        onChange={onChange}
+                        className={errors.nome ? "is-invalid" : ""}
+                        aria-invalid={!!errors.nome}
+                        required
+                      />
+                      {errors.nome && <div className="invalid-feedback">{errors.nome}</div>}
+                    </div>
+                  </div>
+
+                  <div className="col-lg-6">
+                    <div className="tekup-main-field">
+                      <label htmlFor="telefone" className="form-label">
+                        Telefone <span aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="telefone"
+                        name="telefone"
+                        type="tel"
+                        inputMode="tel"
+                        placeholder="+351 9xx xxx xxx"
+                        value={form.telefone}
+                        onChange={onChange}
+                        className={errors.telefone ? "is-invalid" : ""}
+                        aria-invalid={!!errors.telefone}
+                        required
+                      />
+                      {errors.telefone && <div className="invalid-feedback">{errors.telefone}</div>}
+                    </div>
+                  </div>
+
+                  <div className="col-lg-12">
+                    <div className="tekup-main-field">
+                      <label htmlFor="email" className="form-label">
+                        Email <span aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder="sales@waveled.com"
+                        value={form.email}
+                        onChange={onChange}
+                        className={errors.email ? "is-invalid" : ""}
+                        aria-invalid={!!errors.email}
+                        required
+                      />
+                      {errors.email && <div className="invalid-feedback">{errors.email}</div>}
+                    </div>
+                  </div>
+ 
+                  {showQuoteFields && (
+                    <>
+                      <div className="col-lg-12">
+                        <div className="tekup-main-field">
+                          <label htmlFor="solucao" className="form-label">
+                            Solução pretendida <span aria-hidden="true">*</span>
+                          </label>
+                          <select
+                            id="solucao"
+                            name="solucao"
+                            value={form.solucao}
+                            onChange={onChange}
+                            className={`form-select ${errors.solucao ? "is-invalid" : ""}`}
+                            aria-invalid={!!errors.solucao}
+                            required
+                          >
+                            <option value="">Selecione uma opção</option>
+                            <option value="led-rental">Aluguer de painéis LED (eventos)</option>
+                            <option value="led-fixed">Instalação fixa (lojas/empresas)</option>
+                            <option value="led-iluminacao">Iluminação LED (arquitetural/industrial)</option>
+                            <option value="outro">Outra solução</option>
+                          </select>
+                          {errors.solucao && <div className="invalid-feedback">{errors.solucao}</div>}
+                        </div>
+                      </div>
+
+                      <div className="col-lg-6">
+                        <div className="tekup-main-field">
+                          <label htmlFor="datas" className="form-label">
+                            Datas / Período <span aria-hidden="true">*</span>
+                          </label>
+                          <input
+                            id="datas"
+                            name="datas"
+                            type="text"
+                            placeholder="Ex.: 12–14 de outubro ou mês previsto"
+                            value={form.datas}
+                            onChange={onChange}
+                            className={errors.datas ? "is-invalid" : ""}
+                            aria-invalid={!!errors.datas}
+                            required
+                          />
+                          {errors.datas && <div className="invalid-feedback">{errors.datas}</div>}
+                        </div>
+                      </div>
+
+                      <div className="col-lg-6">
+                        <div className="tekup-main-field">
+                          <label htmlFor="local" className="form-label">
+                            Local <span aria-hidden="true">*</span>
+                          </label>
+                          <input
+                            id="local"
+                            name="local"
+                            type="text"
+                            placeholder="Cidade / venue"
+                            value={form.local}
+                            onChange={onChange}
+                            className={errors.local ? "is-invalid" : ""}
+                            aria-invalid={!!errors.local}
+                            required
+                          />
+                          {errors.local && <div className="invalid-feedback">{errors.local}</div>}
+                        </div>
+                      </div>
+
+                      <div className="col-lg-6">
+                        <div className="tekup-main-field">
+                          <label htmlFor="dimensoes" className="form-label">
+                            Dimensões / Área <span aria-hidden="true">*</span>
+                          </label>
+                          <input
+                            id="dimensoes"
+                            name="dimensoes"
+                            type="text"
+                            placeholder="Ex.: 4 m × 2 m, 8 m², pitch desejado"
+                            value={form.dimensoes}
+                            onChange={onChange}
+                            className={errors.dimensoes ? "is-invalid" : ""}
+                            aria-invalid={!!errors.dimensoes}
+                            required
+                          />
+                          {errors.dimensoes && <div className="invalid-feedback">{errors.dimensoes}</div>}
+                        </div>
+                      </div>
+
+                      <div className="col-lg-6">
+                        <div className="tekup-main-field">
+                          <label htmlFor="orcamentoPrevisto" className="form-label">
+                            Orçamento previsto
+                          </label>
+                          <input
+                            id="orcamentoPrevisto"
+                            name="orcamentoPrevisto"
+                            type="text"
+                            placeholder="Ex.: até 3.000 €"
+                            value={form.orcamentoPrevisto}
+                            onChange={onChange}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="col-lg-12">
+                        <div className="tekup-main-field">
+                          <label className="form-label d-block">Necessita de montagem/operadores?</label>
+                          <div className="d-flex gap-3">
+                            <label className="d-inline-flex align-items-center gap-2">
+                              <input
+                                type="radio"
+                                name="precisaMontagem"
+                                value="sim"
+                                checked={form.precisaMontagem === "sim"}
+                                onChange={onChange}
+                              />
+                              <span>Sim</span>
+                            </label>
+                            <label className="d-inline-flex align-items-center gap-2">
+                              <input
+                                type="radio"
+                                name="precisaMontagem"
+                                value="nao"
+                                checked={form.precisaMontagem === "nao"}
+                                onChange={onChange}
+                              />
+                              <span>Não</span>
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <div className="col-lg-12">
+                    <div className="tekup-main-field">
+                      <label htmlFor="mensagem" className="form-label">
+                        Mensagem <span aria-hidden="true">*</span>
+                      </label>
+                      <textarea
+                        id="mensagem"
+                        name="mensagem"
+                        placeholder={
+                          showQuoteFields
+                            ? "Descreva o projeto (tipo de conteúdo, distância de visualização, horários, etc.)"
+                            : "Como podemos ajudar?"
+                        }
+                        value={form.mensagem}
+                        onChange={onChange}
+                        rows={5}
+                        className={errors.mensagem ? "is-invalid" : ""}
+                        aria-invalid={!!errors.mensagem}
+                        required
+                      />
+                      {errors.mensagem && <div className="invalid-feedback">{errors.mensagem}</div>}
+                    </div>
+                  </div>
+
+                  <div className="col-lg-12">
+                    <div className="tekup-main-field d-flex align-items-start gap-2">
+                      <input
+                        id="consent"
+                        name="consent"
+                        type="checkbox"
+                        checked={form.consent}
+                        onChange={onChange}
+                        aria-invalid={!!errors.consent}
+                      />
+                      <label htmlFor="consent" className="form-label mb-0">
+                        Autorizo a Waveled a contactar-me para responder a este pedido. Li e aceito a{" "}
+                        <Link href="/privacy_and_policy" target="_blank">
+                          Política de Privacidade. 
+                        </Link>.
+                      </label>
+                    </div>
+                    {errors.consent && <div className="invalid-feedback d-block">{errors.consent}</div>}
+                  </div>
+
+                  <div className="col-lg-12">
+                    <button
+                      id="tekup-main-form-btn"
+                      type="submit"
+                      disabled={submitting}
+                      aria-busy={submitting}
+                    >
+                      {submitting ? (
+                        <>
+                          A enviar… <i className="ri-loader-4-line" aria-hidden="true"></i>
+                        </>
+                      ) : (
+                        <>
+                          Enviar mensagem <i className="ri-arrow-right-up-line" aria-hidden="true"></i>
+                        </>
+                      )}
+                    </button>
+                    <p className="mt-2 small text-muted">
+                      Não enviamos spam. Utilizamos os seus dados apenas para dar seguimento ao seu pedido.
+                    </p>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div> 
+        </div>
+      </div>
+    </div>
+  </>
+);
+
+}
+
+
+
+
+
+
+
+
+a ideia ´q eu o code que usamos acima na pagina de contatcos sej aposisvel usars o emmso endpoint no code do meu footer para enviara mensagem por meio dofmrualrio que temos
+no footer , com validaç~eos. emsnagem apos envio. cada formualrio o tipo devalor deve sr valido. se tiver erro abaixo do input onde tem erro por um msall text dander colro evrmelegho descreevendo o erro. 
+
+
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+
+const isBrowser = typeof window !== "undefined";
+const protocol =
+  isBrowser && window.location.protocol === "https:" ? "https" : "http";
+const API_BASE =
+  protocol === "https"
+    ? "https://waveserver.waveled.com"
+    : "https://waveserver.waveled.com";
+
+const LOGO_URL = "https://ik.imagekit.io/fsobpyaa5i/Waveled_logo-02%20(1)%20(4).png";
+const LOGO_URL_LIGHT = "https://ik.imagekit.io/fsobpyaa5i/Waveled_logo-03%20(1).png";
+
+const toArray = (raw) =>
+  Array.isArray(raw)
+    ? raw
+    : Array.isArray(raw?.data)
+    ? raw.data 
+    : Array.isArray(raw?.items)
+    ? raw.items
+    : [];
+
+async function fetchJson(url) {
+  const res = await fetch(url, { cache: "no-store" }); 
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+export default function FooterFore(props) {
+  const [areasList, setAreasList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [IsSiteDark, setIsSiteDark] = useState(false);
+  const [err, setErr] = useState("");
+  const [email, setEmail] = useState("");
+  const [nlState, setNlState] = useState({ status: "idle", msg: "" });
+
+  useEffect(() => {
+    let abort = false;
+
+    (async () => {
+      setLoading(true);
+      setErr("");
+      try {
+        const raw = await fetchJson(`${API_BASE}/api/cms/application-areas`);
+        if (abort) return;
+
+        const items = toArray(raw);
+        const list = (items || [])
+          .map((a) => {
+            const id = a?._id || a?.wl_slug || String(a?.wl_name || "");
+            const name =
+              a?.wl_solution_title || a?.wl_title || a?.wl_name || "Área";
+            return { id, name, slug: a?.wl_slug || id };
+          })
+          .filter((x) => x.id && x.name)
+          .sort((a, b) => a.name.localeCompare(b.name, "pt"))
+          .slice(0, 5); // max 5
+
+        if (!abort) setAreasList(list);
+      } catch (e) {
+        if (!abort)
+          setErr(e?.message || "Erro ao carregar áreas de aplicação.");
+      } finally {
+        if (!abort) setLoading(false);
+      }
+    })();
+
+    return () => {
+      abort = true;
+    };
+  }, []);
+
+  const footerStyle = useMemo(
+    () => ({
+      backgroundColor: "#ffffff",
+      color: "#111111",
+      borderTop: "1px solid #eaeaea",
+    }),
+    []
+  );
+
+  const textStyle = useMemo(() => ({ color: "#111111" }), []);
+  const mutedStyle = useMemo(() => ({ color: "#333333" }), []);
+  const linkStyle = useMemo(() => ({ color: "#111111" }), []);
+
+  function isValidEmail(v) {
+    const s = String(v || "").trim();
+    if (!s) return false;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+  }
+
+
+
+   /// code para mudar o logotipo no modo dark 
+   useEffect(() => { 
+      const isDark = localStorage.getItem("theme-status");
+      setIsSiteDark(isDark !== undefined && isDark !== null ? true : false);  
+   });
+
+
+
+  async function handleNewsletterSubmit(e) {
+    e.preventDefault();
+    const v = email.trim();
+
+    if(!isValidEmail(v)){
+       setNlState({ status: "error", msg: "Indique um email válido." });
+       return;
+    }
+ 
+    setNlState({ status: "success", msg: "Subscrição registada com sucesso." });
+    setEmail("");
+  }
+
+  return (
+    <> 
+ 
+        <section  className="wl-prefooter-cta"      aria-label="Chamada para contacto"    >
+       <div class="wl-cta-bg"><span></span><em></em></div>
+          <div className="container">
+            <div className="wl-cta-inner">
+              <div className="wl-cta-left">
+                <h2 className="wl-cta-title">
+                  Hello  
+                </h2>
+                <p className="wl-cta-sub">
+                  Se tem perguntas, a Waveled tem as respostas.
+                </p>
+              </div>
+
+              <div className="wl-cta-right">
+                <form className="wl-footer-form">
+                     <div className="d-flex">
+                        <input type="text" className="form-control" placeholder="Nome" />
+                        <input type="email" className="form-control" placeholder="Email" />
+                     </div>
+                     <input type="text" className="form-control" placeholder="Telefone" />
+                     <textarea type="text" className="mt-2 form-control" placeholder="Mensagem (opcional)"></textarea>
+                    <Link href="#" className="mt-2 tekup-default-btn"> Falar connosco </Link>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+    
+      <footer className="tekup-footer-section" style={footerStyle}>
+        <div className="container">
+          <div className="tekup-footer-top tekup-section-padding">
+            <div className="row">
+              <div className="col-xl-3 col-lg-12">
+                <div className="tekup-footer-textarea">
+                  <Link href="/">
+                    <img  className="dark-logo" src={LOGO_URL} alt="Waveled"  style={{ maxHeight: "65px", width: "auto" }}   />
+                    <img  className="light-logo" src={LOGO_URL_LIGHT} alt="Waveled"  style={{ maxHeight: "65px", width: "auto" }}   />
+                  </Link>
+
+                  <p style={{ ...mutedStyle, marginTop: "14px" }}>
+                    Waveled é uma empresa inovadora especializada em soluções
+                    display led, unindo eficiência, qualidade e design moderno.
+                  </p>
+
+                  {/* Newsletter UI (abaixo da descrição do 1º bloco) */}
+                  <form
+                    onSubmit={handleNewsletterSubmit}
+                    className="wl-newsletter"
+                  >
+                    <div className="wl-newsletter-row">
+                      <input
+                        className="wl-newsletter-input"
+                        type="email"
+                        placeholder="Subscreva com o seu email"
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (nlState.status !== "idle")
+                            setNlState({ status: "idle", msg: "" });
+                        }}
+                        aria-label="Email para newsletter"
+                      />
+                      <button className="wl-newsletter-btn" type="submit">
+                        Subscrever
+                      </button>
+                    </div>
+                    {nlState.status !== "idle" ? (
+                      <div
+                        className="wl-newsletter-msg"
+                        style={{
+                          color:
+                            nlState.status === "success"
+                              ? "#16a34a"
+                              : "#dc2626",
+                        }}
+                      >
+                        {nlState.msg}
+                      </div>
+                    ) : null}
+                  </form>
+
+                  <div className="tekup-social-icon-box d-none style-two">
+                    <ul>
+                      <li>
+                        <Link
+                          className="social-link"
+                          href="#"
+                          style={linkStyle}
+                        >
+                          <i className="ri-facebook-fill" />
+                        </Link>
+                      </li>
+                      <li>
+                        <Link
+                          className="social-link"
+                          href="#"
+                          style={linkStyle}
+                        >
+                          <i className="ri-linkedin-fill" />
+                        </Link>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div className="col-xl-2 offset-xl-1 col-md-3">
+                <div className="tekup-footer-menu">
+                  <div className="tekup-footer-title">
+                    <h5 style={textStyle}>Empresa</h5>
+                  </div>
+                  <ul>
+                    <li>
+                      <Link href="/about-us" style={linkStyle}>
+                        Sobre Nós
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/service" style={linkStyle}>
+                        Serviços
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/contact-us" style={linkStyle}>
+                        Contatos
+                      </Link>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="col-xl-3 col-md-4">
+                <div className="tekup-footer-menu extar-margin">
+                  <div className="tekup-footer-title">
+                    <h5 style={textStyle}>Soluções</h5>
+                  </div>
+
+                  {loading ? (
+                    <ul>
+                      <li>
+                        <span style={mutedStyle}>A carregar…</span>
+                      </li>
+                    </ul>
+                  ) : err ? (
+                    <ul>
+                      <li>
+                        <span style={{ color: "#dc2626" }}>{err}</span>
+                      </li>
+                      <li>
+                        <Link href="/shop" style={linkStyle}>
+                          Ver soluções
+                        </Link>
+                      </li>
+                    </ul>
+                  ) : areasList.length === 0 ? (
+                    <ul>
+                      <li>
+                        <span style={mutedStyle}>Sem áreas de aplicação.</span>
+                      </li>
+                      <li>
+                        <Link href="/shop" style={linkStyle}>
+                          Ver soluções
+                        </Link>
+                      </li>
+                    </ul>
+                  ) : (
+                    <ul>
+                      {areasList.map((a) => (
+                        <li key={a.id}>
+                          <Link
+                            href={`/solution?area=${encodeURIComponent(a.id)}`}
+                            style={linkStyle}
+                          >
+                            {a.name}
+                          </Link>
+                        </li>
+                      ))}
+
+                      {/* link fixo para ver mais soluções */}
+                      <li style={{ marginTop: "10px" }}>
+                        <Link
+                          href="/solution?area=695b880b926032a07bbefef7"
+                          style={{
+                            ...linkStyle,
+                            fontWeight: 500,
+                          }}
+                        >
+                          Ver mais soluções
+                        </Link>
+                      </li>
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              <div className="col-xl-3 col-md-4">
+                <div className="tekup-footer-menu extar-margin">
+                  <div className="tekup-footer-title">
+                    <h5 style={textStyle}>Contactos</h5>
+                  </div>
+                  <ul>
+                    <li>
+                      <div className="icon" />
+                      <span style={mutedStyle}>
+                        Rua Fernando Farinha nº 2A e 2B Braço de Prata 1950-448
+                        Lisboa
+                      </span>
+                    </li>
+
+                    <li>
+                      <div className="icon" />
+                      <span style={mutedStyle}>
+                        Email:{" "}
+                        <a href="mailto:sales@waveled.com" style={linkStyle}>
+                          sales@waveled.com
+                        </a>
+                      </span>
+                    </li>
+
+                    <li>
+                      <div className="icon" />
+                      <span style={mutedStyle}>Tel: +351 210 353 555</span>
+                      <br />
+                      <span style={{ marginLeft: "25px", ...mutedStyle }}>
+                        +351 212 456 082
+                      </span>
+                      <br />
+                      <small style={{ fontSize: "12px", color: "#2563eb" }}>
+                        (Chamada para a Rede Fixa Nacional)
+                      </small>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="tekup-footer-bottom"  style={{borderTop:"1px solid #eaeaea"}}   >
+            <div className="row">
+              <div className="col-md-6">
+                <div className="tekup-copywright right">
+                  <p style={{ ...mutedStyle, margin: 0 }}>
+                    ©{new Date().getFullYear()} Waveled , All rights reserved.
+                  </p>
+                </div> 
+              </div>
+
+              <div className="col-md-6">
+                <div className="tekup-footer-menu style-two right mb-0">
+                  <ul>
+                    <li>
+                      <Link href="/privacy_and_policy" style={linkStyle}>
+                        Políticas de Privacidade
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/terms_and_conditions" style={linkStyle}>
+                        Termos & Condições
+                      </Link>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </>
+  );
+}
+
+
+
+fazer isoso deveolevr fullcode do meu footer, mas. naoa quero adcionara masi ettxo ou mduar o texto e inputs ja existenets vamso trabalahar coma estrura existente daos existentes so vamso afzer uso dos enepoinst e validaç~eos de dados corretos.
+
+

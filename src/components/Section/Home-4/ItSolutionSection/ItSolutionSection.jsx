@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import ContactModal from "../../Common/Header/ContactModal";
 
 const ItSolutionSection = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -48,12 +49,11 @@ const ItSolutionSection = () => {
               </p>
 
               <div className="tekup-extra-mt">
-                <Link
-                  className="tekup-default-btn"
-                  href="/single-shop?product=691c61119864e86ab50c879d"
-                >
-                  Saiba mais <i className="ri-arrow-right-up-line"></i>
-                </Link>
+                <ContactModal triggerButton={
+                   <button  className="tekup-default-btn"  >
+                     Quero conhecer  
+                  </button> 
+                } /> 
               </div>
             </div>
           </div> 
@@ -70,7 +70,7 @@ const ItSolutionSection = () => {
           <br /><br /> 
       </div>  
            <div >
-               <img className="image-home" src="https://ik.imagekit.io/fsobpyaa5i/kiosso_123.png" alt="" />
+               <img className="image-home" src="https://ik.imagekit.io/fsobpyaa5i/Gemini_Generated_Image_6071pn6071pn6071.png" alt="" />
            </div>
           <div className="container"> 
           <br /><br />
@@ -79,7 +79,7 @@ const ItSolutionSection = () => {
             <div className="tekup-thumb ml-60">
               <img
                 className="sport-img"
-                src="https://ik.imagekit.io/fsobpyaa5i/Group%2025%20(1).png"
+                src="https://ik.imagekit.io/fsobpyaa5i/Group%2025%20(3)%20(1).png"
                 alt="Painel LED "
               />
             </div>
@@ -97,7 +97,7 @@ const ItSolutionSection = () => {
               <div className="tekup-extra-mt">
                 <Link
                   className="tekup-default-btn"
-                  href="/single-shop?product=691c61119864e86ab50c879d"
+                  href="/contact-us"
                 >
                   Saiba mais <i className="ri-arrow-right-up-line"></i>
                 </Link>
@@ -181,9 +181,11 @@ const ItSolutionSection = () => {
                     o volume de vendas
                 </small>
               </p>
-              <Link className="tekup-default-btn" href="/contact-us">
-                Solicitar projeto <i className="ri-arrow-right-up-line"></i>
-              </Link>
+              <ContactModal triggerButton={
+                   <button  className="tekup-default-btn"  >
+                     Solicitar projeto  
+                  </button> 
+                } /> 
             </div>
           </div>
         </div>

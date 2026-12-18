@@ -14,13 +14,13 @@ export default function ProductMegaMenu() {
 
   const API_BASE =
     protocol === "https"
-      ? "https://waveledserver.vercel.app"
-      : "http://localhost:4000";
+      ? "https://waveserver.waveled.com"
+      : "https://waveserver.waveled.com";
 
   const IMG_HOST =
     protocol === "https"
-      ? "https://waveledserver.vercel.app"
-      : "http://localhost:4000";
+      ? "https://waveserver.waveled.com"
+      : "https://waveserver.waveled.com";
 
   function normalizeImg(src) {
     if (!src) return "";

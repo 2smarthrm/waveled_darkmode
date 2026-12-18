@@ -142,9 +142,12 @@ function CardSliderVertical({ item }){
     <div className="card-slider-vertical">
       <article className="card-inner">
         <div className="image">
-          <div className="over-image">
-            <small>{item?.product}</small>
-            <Link href={item._productLink}>
+          <div className="over-image sl-card-over">
+           <div>
+             <small>{item?.product}</small>
+           </div>
+           <div>
+             <Link href={item._productLink}>
               <h5>{item?.title}</h5>
             </Link>
             <Link href={item._productLink}>
@@ -152,6 +155,7 @@ function CardSliderVertical({ item }){
                 Saiba mais
               </button>
             </Link>
+           </div>
           </div>
           <img src={item?.image} alt={item?.title} />
         </div>
@@ -181,7 +185,8 @@ function TwoNiceProducts({ items }) {
  
 function MoreProducts({ items }) {
   return (
-    <div className="categorie-page-products">
+    <div className="categorie-page-products most-used-solutions">
+      <br /><br />
       <h2>Soluções mais utilizadas</h2>
       <div className="items-wrap">
         {items?.map((item, index) => (
@@ -212,7 +217,7 @@ export default function ShopSection() {
 
   const isBrowser = typeof window !== "undefined";
   const protocol = isBrowser && window.location.protocol === "https:" ? "https" : "http";
-  const API_BASE = protocol === "https" ? "https://waveledserver.vercel.app" : "http://localhost:4000";
+  const API_BASE = protocol === "https" ? "https://waveserver.waveled.com" : "https://waveserver.waveled.com";
 
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(null);

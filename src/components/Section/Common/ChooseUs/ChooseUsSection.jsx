@@ -2,16 +2,17 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import axios from "axios";
+import ContactModal from "../Header/ContactModal";
 
 const ChooseUsSection = ({ className }) => {
   const [page, setPage] = useState(null);
 
   const BaseUrl = useMemo(() => {
-    if (typeof window === "undefined") return "https://waveledserver.vercel.app";
+    if (typeof window === "undefined") return "https://waveserver.waveled.com";
     const protocol = window.location.protocol === "https:" ? "https" : "http";
     return protocol === "https"
-      ? "https://waveledserver.vercel.app"
-      : "http://localhost:4000";
+      ? "https://waveserver.waveled.com"
+      : "https://waveserver.waveled.com";
   }, []);
 
   useEffect(() => {
@@ -48,9 +49,13 @@ const ChooseUsSection = ({ className }) => {
               {hero?.title}
             </h4>
             <p>{hero?.description}</p>
-            <Link href={"/contact-us"} className="tekup-default-btn">
-              Saiba mais
-            </Link>
+
+
+            <ContactModal  triggerButton={
+              <Link href={"#"} className="tekup-default-btn">
+                 Saiba mais
+               </Link>
+            } /> 
           </div>
           <br />
         </div> 

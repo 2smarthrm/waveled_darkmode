@@ -1,8 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  eslint: {
-    ignoreDuringBuilds: true, // não falha o build por causa do ESLint
-  },
+  output: "export",
+  trailingSlash: true,   // important for Hostinger routing
 };
 export default nextConfig;
- 

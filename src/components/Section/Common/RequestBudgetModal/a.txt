@@ -24,22 +24,22 @@ function MessagesTab() {
     {
       accessorKey: "source",
       header: () => "Origem",
-      cell: ({ row }) => <Badge bg="info">{row.original.source || "—"}</Badge>,
+      cell: ({ row }) => <Badge bg="info">{row.original.source || ""}</Badge>,
     },
     {
       accessorKey: "payload.nome",
       header: () => "Nome",
-      cell: ({ row }) => row.original?.payload?.nome || "—",
+      cell: ({ row }) => row.original?.payload?.nome || "",
     },
     {
       accessorKey: "payload.email",
       header: () => "Email",
-      cell: ({ row }) => row.original?.payload?.email || "—",
+      cell: ({ row }) => row.original?.payload?.email || "",
     },
     {
       accessorKey: "payload.tipo",
       header: () => "Tipo",
-      cell: ({ row }) => row.original?.payload?.tipo || "—",
+      cell: ({ row }) => row.original?.payload?.tipo || "",
     },
     {
       accessorKey: "payload.mensagem",
@@ -48,9 +48,9 @@ function MessagesTab() {
         <span
           className="text-truncate d-inline-block"
           style={{ maxWidth: 260 }}
-          title={row.original?.payload?.mensagem || "—"}
+          title={row.original?.payload?.mensagem || ""}
         >
-          {row.original?.payload?.mensagem || "—"}
+          {row.original?.payload?.mensagem || ""}
         </span>
       ),
     },

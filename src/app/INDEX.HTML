@@ -1,0 +1,1150 @@
+ <!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Waveled  LED Display Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Afacad:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px;scroll-behavior:smooth}
+:root{
+  --blue:#1A56DB;
+  --blue-dark:#1447C0;
+  --blue-light:#EFF6FF;
+  --blue-mid:#DBEAFE;
+  --teal:#00b4a0;
+  --green:#7cc440;
+  --orange:#f4821f;
+  --black:#0a0a0a;
+  --near-black:#111827;
+  --text:#111827;
+  --muted:#6B7280;
+  --mut2:#9CA3AF;
+  --bg:#F9FAFB;
+  --white:#ffffff;
+  --border:#E5E7EB;
+  --bord2:#D1D5DB;
+  --s1:#F9FAFB;
+  --r:12px;--r2:8px;--r3:6px;
+  --shadow:0 1px 3px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md:0 4px 16px rgba(0,0,0,0.08);
+  --fh:'Afacad',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--fh);font-size:14px;min-height:100vh}
+
+/* ── TOP BAR ── */
+.top-bar{
+  background:var(--black);
+  padding:0 24px;
+  display:flex;align-items:center;justify-content:space-between;
+  height:52px;
+  position:sticky;top:0;z-index:100;
+}
+.top-logo{height:26px;object-fit:contain;display:block}
+.top-tagline{font-size:11px;color:rgba(255,255,255,.4);letter-spacing:2px;text-transform:uppercase;font-weight:500}
+
+/* ── TAB BAR ── */
+.tab-bar{
+  display:flex;gap:0;
+  padding:0 24px;
+  background:var(--white);
+  border-bottom:1.5px solid var(--border);
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.tab-bar::-webkit-scrollbar{display:none}
+.tab-btn{
+  padding:14px 22px 13px;
+  background:transparent;border:none;
+  border-bottom:2.5px solid transparent;
+  color:var(--muted);
+  font-family:var(--fh);font-size:14px;font-weight:500;
+  cursor:pointer;white-space:nowrap;
+  transition:color .18s,border-color .18s;
+  margin-bottom:-1.5px;
+}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
+.tab-btn.wave{color:var(--near-black)}
+.tab-btn.wave.active{color:var(--black);border-bottom-color:var(--black)}
+
+/* ── PAGE ── */
+.page-wrap{max-width:1220px;margin:0 auto;padding:28px 24px 80px}
+.pane{display:none}
+.pane.active{display:block;animation:fadeIn .25s ease both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── GRID ── */
+.two-col{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start}
+@media(max-width:900px){.two-col{grid-template-columns:1fr}}
+
+/* ── CARDS ── */
+.card{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
+.card-hd{padding:20px 24px 18px;border-bottom:1.5px solid var(--border)}
+.card-title{font-size:17px;font-weight:700;color:var(--text);margin-bottom:3px}
+.card-sub{font-size:13px;color:var(--muted);line-height:1.55}
+.card-body{padding:20px 24px 24px}
+
+/* ── SECTION LABELS ── */
+.sec{
+  font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);margin:22px 0 12px;
+  display:flex;align-items:center;gap:8px;
+}
+.sec:first-child{margin-top:0}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── FORM CONTROLS ── */
+.field{margin-bottom:12px}
+.field-label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:5px;letter-spacing:.3px}
+.fi,.fs{
+  width:100%;background:var(--white);border:1.5px solid var(--border);border-radius:var(--r2);
+  color:var(--text);font-family:var(--fh);font-size:14px;padding:9px 12px;outline:none;
+  transition:border-color .16s,box-shadow .16s;-moz-appearance:textfield;
+}
+.fi::-webkit-inner-spin-button,.fi::-webkit-outer-spin-button{-webkit-appearance:none}
+.fi:focus,.fs:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,219,.1)}
+.fs{cursor:pointer}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.hint{font-size:11px;color:var(--mut2);margin-top:4px;line-height:1.5}
+
+/* checkboxes */
+.check-row{display:flex;align-items:center;gap:9px;margin-bottom:9px;cursor:pointer;user-select:none}
+.check-row input[type=checkbox]{
+  appearance:none;width:16px;height:16px;border:1.5px solid var(--bord2);
+  border-radius:4px;background:var(--white);cursor:pointer;position:relative;
+  flex-shrink:0;transition:all .15s;
+}
+.check-row input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue)}
+.check-row input[type=checkbox]:checked::after{
+  content:'';position:absolute;inset:2px;
+  background:url("data:image/svg+xml,%3Csvg viewBox='0 0 10 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 4L3.5 6.5L9 1' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.check-row span{font-size:13px;color:var(--text)}
+
+/* preset */
+.preset-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.preset-btn{
+  padding:8px 6px;background:var(--white);border:1.5px solid var(--border);border-radius:var(--r3);
+  color:var(--muted);font-family:var(--fh);font-size:12px;font-weight:500;
+  cursor:pointer;text-align:center;transition:all .15s;
+}
+.preset-btn:hover{border-color:var(--blue);color:var(--blue)}
+.preset-btn.active{background:var(--blue-light);border-color:var(--blue);color:var(--blue)}
+
+/* sub toggle */
+.sub-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}
+.sub-btn{
+  padding:11px 14px;background:var(--white);border:1.5px solid var(--border);border-radius:var(--r2);
+  color:var(--muted);font-family:var(--fh);font-size:13px;font-weight:500;cursor:pointer;text-align:center;transition:all .16s;
+}
+.sub-btn.active{background:var(--blue-light);border-color:var(--blue);color:var(--blue);font-weight:700}
+
+/* ── BUTTONS ── */
+.calc-btn{
+  width:100%;padding:12px;background:var(--blue);border:none;border-radius:var(--r2);
+  color:#fff;font-family:var(--fh);font-size:14px;font-weight:700;cursor:pointer;
+  transition:all .18s;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.calc-btn:disabled{opacity:.45;cursor:not-allowed}
+.calc-btn:not(:disabled):hover{background:var(--blue-dark);box-shadow:0 4px 16px rgba(26,86,219,.3);transform:translateY(-1px)}
+.calc-btn:not(:disabled):active{transform:scale(.985)}
+
+.export-btn{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 20px;
+  background:var(--white);border:1.5px solid var(--border);border-radius:var(--r2);
+  color:var(--text);font-family:var(--fh);font-size:13px;font-weight:600;cursor:pointer;transition:all .16s;
+}
+.export-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-light)}
+.export-btn:disabled{opacity:.5;cursor:not-allowed}
+.export-btn svg{width:15px;height:15px;flex-shrink:0}
+
+/* spinners */
+.btn-spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+.btn-spinner.light{border-color:rgba(26,86,219,.2);border-top-color:var(--blue)}
+.export-btn.loading .btn-spinner{display:inline-block}
+.export-btn.loading .btn-icon{display:none}
+.calc-btn.loading .btn-spinner{display:inline-block}
+.calc-btn.loading .btn-text{opacity:.7}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── RESULT PANEL ── */
+.result-card{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);min-height:480px}
+.result-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:480px;gap:10px;text-align:center;padding:40px}
+.result-empty-icon{width:52px;height:52px;border:1.5px solid var(--border);border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;background:var(--s1)}
+.result-empty-icon svg{stroke:var(--mut2)}
+.result-empty-title{font-size:15px;font-weight:600;color:var(--muted)}
+.result-empty-sub{font-size:12px;color:var(--mut2);max-width:220px;line-height:1.7}
+.result-loading{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:480px;gap:14px;color:var(--muted);font-size:13px}
+.spinner-ring{width:34px;height:34px;border:2.5px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .75s linear infinite}
+.result-content{display:none;padding:22px}
+.result-content.visible{display:block;animation:fadeIn .25s ease both}
+.result-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px;padding-bottom:14px;border-bottom:1.5px solid var(--border)}
+.result-title{font-size:15px;font-weight:700;color:var(--text)}
+
+/* stats  black/blue palette */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.stat-card{background:var(--near-black);border:1px solid rgba(255,255,255,.06);border-radius:var(--r2);padding:14px 16px;transition:border-color .15s}
+.stat-card:hover{border-color:rgba(26,86,219,.35)}
+.stat-card.wide{grid-column:1/-1}
+.stat-lbl{font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:6px}
+.stat-val{font-size:22px;font-weight:700;color:#fff;line-height:1}
+.stat-unit{font-size:10px;color:rgba(255,255,255,.35);margin-top:3px}
+.stat-badge{display:inline-block;padding:2px 8px;background:var(--blue);border-radius:4px;font-size:10px;font-weight:700;color:#fff;letter-spacing:.5px;margin-bottom:6px}
+
+/* preview */
+.preview-wrap{background:var(--near-black);border:1px solid rgba(255,255,255,.08);border-radius:var(--r2);padding:16px;margin-top:16px;overflow:hidden}
+.preview-lbl{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:10px}
+.preview-wrap svg,.preview-wrap img{width:100%;height:auto;display:block;border-radius:6px}
+
+/* error */
+.err-box{display:none;background:#fff5f5;border:1px solid #fed7d7;border-radius:var(--r2);padding:13px 16px;color:#c53030;font-size:13px;line-height:1.6;margin:16px 22px}
+.json-toggle-btn{background:transparent;border:1px solid var(--border);border-radius:var(--r3);color:var(--muted);font-family:var(--fh);font-size:11.5px;padding:5px 12px;cursor:pointer;margin-top:14px;transition:all .14s}
+.json-toggle-btn:hover{border-color:var(--bord2);color:var(--text)}
+.json-pre{display:none;background:#f8f9fb;border:1px solid var(--border);border-radius:var(--r2);padding:14px;margin-top:8px;overflow:auto;max-height:280px;font-size:11px;line-height:1.7;color:#1e3a5f;white-space:pre;font-family:'Courier New',monospace}
+.json-pre.open{display:block}
+
+/* ══════════════════════════════════════════════
+   WAVECONFIG
+══════════════════════════════════════════════ */
+.wc-pane{display:none}
+.wc-pane.active{display:block;animation:fadeIn .3s ease both}
+
+/* stage */
+.wc-stage{
+  position:relative;
+  border-radius:var(--r);
+  overflow:hidden;
+  background:#000;
+  aspect-ratio:16/9;
+  min-height:320px;
+  max-height:580px;
+  border:1.5px solid var(--border);
+}
+
+/* background layers */
+.wc-bg-video,.wc-bg-image{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;pointer-events:none;
+}
+.wc-bg-video{z-index:1}
+.wc-bg-image{z-index:1}
+
+/* LED grid overlay */
+.wc-led-grid{
+  position:absolute;inset:0;
+  z-index:2;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,0,0,.55) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,0,0,.55) 1px,transparent 1px);
+  transition:background-size .25s ease;
+}
+
+/* cabinet dividers */
+.wc-dividers{position:absolute;inset:0;z-index:3;pointer-events:none}
+.wc-div-h,.wc-div-v{position:absolute;background:rgba(255,255,255,.3)}
+.wc-div-h{height:1.5px;left:0;right:0}
+.wc-div-v{width:1.5px;top:0;bottom:0}
+
+/* overlay */
+.wc-overlay{
+  position:absolute;inset:0;z-index:4;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:16px;pointer-events:none;
+}
+.wc-tag{
+  align-self:flex-start;
+  background:rgba(0,0,0,.55);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:6px;padding:5px 12px;
+  font-size:11px;font-weight:600;color:rgba(255,255,255,.85);
+  letter-spacing:1.5px;text-transform:uppercase;
+}
+.wc-dims{
+  align-self:flex-end;
+  background:rgba(0,0,0,.6);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:8px;padding:10px 16px;
+  font-size:12px;color:rgba(255,255,255,.7);font-weight:500;
+  line-height:1.7;min-width:170px;text-align:right;
+}
+.wc-dims strong{color:#fff;font-size:20px;font-weight:700;display:block;line-height:1.1}
+
+/* controls */
+.wc-controls{
+  background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);
+  box-shadow:var(--shadow);padding:24px;margin-top:16px;
+}
+.wc-controls-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+@media(max-width:900px){.wc-controls-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.wc-controls-grid{grid-template-columns:1fr}}
+
+.wc-ctrl-group{display:flex;flex-direction:column;gap:8px}
+.wc-ctrl-label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.wc-ctrl-val{font-size:13px;font-weight:700;color:var(--blue)}
+
+.wc-range{
+  width:100%;-webkit-appearance:none;height:4px;
+  background:var(--border);border-radius:2px;outline:none;cursor:pointer;
+}
+.wc-range::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--blue);cursor:pointer;transition:transform .12s;box-shadow:0 0 0 3px rgba(26,86,219,.15)}
+.wc-range::-webkit-slider-thumb:hover{transform:scale(1.2)}
+.wc-range::-moz-range-thumb{width:16px;height:16px;border:none;border-radius:50%;background:var(--blue);cursor:pointer}
+
+/* bg toggle */
+.wc-bg-toggle{display:flex;gap:6px}
+.wc-bg-btn{
+  flex:1;padding:8px 0;background:var(--white);border:1.5px solid var(--border);border-radius:var(--r3);
+  color:var(--muted);font-family:var(--fh);font-size:12px;font-weight:500;cursor:pointer;text-align:center;transition:all .15s;
+}
+.wc-bg-btn.active{background:var(--blue-light);border-color:var(--blue);color:var(--blue);font-weight:700}
+
+/* live results  dark stat cards */
+.wc-results{
+  background:var(--near-black);border:1.5px solid rgba(255,255,255,.07);border-radius:var(--r);
+  padding:24px;margin-top:16px;
+}
+.wc-results .sec{color:rgba(255,255,255,.35)}
+.wc-results .sec::after{background:rgba(255,255,255,.08)}
+.wc-results-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:760px){.wc-results-grid{grid-template-columns:1fr 1fr}}
+.wc-res-card{
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.07);border-radius:var(--r2);padding:14px 16px;
+  transition:border-color .15s;
+}
+.wc-res-card:hover{border-color:rgba(26,86,219,.4)}
+.wc-res-lbl{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.35);margin-bottom:5px}
+.wc-res-val{font-size:20px;font-weight:700;color:#fff;line-height:1}
+.wc-res-unit{font-size:10px;color:rgba(255,255,255,.3);margin-top:2px}
+
+.wc-export-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}
+.wc-export-label{font-size:13px;font-weight:600;color:rgba(255,255,255,.7)}
+.wc-export-btn{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 20px;
+  background:var(--blue);border:none;border-radius:var(--r2);
+  color:#fff;font-family:var(--fh);font-size:13px;font-weight:600;cursor:pointer;transition:all .16s;
+}
+.wc-export-btn:hover{background:var(--blue-dark);transform:translateY(-1px);box-shadow:0 4px 14px rgba(26,86,219,.4)}
+.wc-export-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.wc-export-btn .btn-spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+.wc-export-btn.loading .btn-spinner{display:inline-block}
+.wc-export-btn.loading .btn-icon-wc{display:none}
+
+/* ── PDF STAGE (hidden) ── */
+#pdf-stage{
+  position:fixed;top:-9999px;left:-9999px;
+  width:794px;background:#fff;z-index:-1;
+  font-family:'Montserrat',sans-serif;
+}
+.pdf-page2{
+  width:794px;min-height:1123px;background:#fff;
+  padding:52px 52px 44px;font-family:'Montserrat',sans-serif;
+}
+.pdf-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:28px;padding-bottom:18px;
+  border-bottom:3px solid #1A56DB;
+}
+.pdf-logo-img{height:38px;object-fit:contain;display:block}
+.pdf-date{font-size:10px;color:#9CA3AF;text-align:right;line-height:1.7}
+.pdf-accent-bar{height:4px;background:linear-gradient(90deg,#1A56DB,#0a0a0a,#1A56DB);border-radius:2px;margin-bottom:28px}
+.pdf-sec{
+  font-size:9px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:#9CA3AF;
+  margin:24px 0 12px;display:flex;align-items:center;gap:10px;
+}
+.pdf-sec::after{content:'';flex:1;height:1px;background:#E5E7EB}
+.pdf-cfg-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}
+.pdf-cfg-card{background:#111827;border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:12px 14px}
+.pdf-cfg-lbl{font-size:8.5px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:4px}
+.pdf-cfg-val{font-size:14px;font-weight:700;color:#fff}
+.pdf-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.pdf-stat-card{background:#111827;border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:12px 14px}
+.pdf-stat-card.wide{grid-column:1/-1}
+.pdf-stat-lbl{font-size:8.5px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:4px}
+.pdf-stat-val{font-size:22px;font-weight:700;color:#fff;line-height:1}
+.pdf-stat-unit{font-size:9px;color:rgba(255,255,255,.35);margin-top:2px}
+.pdf-preview-box{border:1px solid #E5E7EB;border-radius:10px;overflow:hidden;background:#f8f9fa;padding:0}
+.pdf-preview-box img,.pdf-preview-box svg{width:100%;height:auto;display:block}
+.pdf-footer{
+  margin-top:36px;padding-top:14px;border-top:1px solid #E5E7EB;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:9px;color:#9CA3AF;
+}
+
+/* responsive */
+@media(max-width:640px){
+  .page-wrap{padding:16px 14px 60px}
+  .tab-btn{padding:10px 14px;font-size:13px}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .preset-grid{grid-template-columns:repeat(2,1fr)}
+  .row2{grid-template-columns:1fr}
+  .top-tagline{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <img class="top-logo" src="https://ik.imagekit.io/fsobpyaa5i/Waveled_logo-02%20(1)%20(4).png?updatedAt=1762860348103" alt="Waveled" crossorigin="anonymous"/>
+  <span class="top-tagline">LED Display Calculator</span>
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <button class="tab-btn wave active" onclick="showTab('wc',this)">WaveConfig</button>
+  <button class="tab-btn" onclick="showTab('single',this)">Painel Único</button>
+  <button class="tab-btn" onclick="showTab('oc',this)">Um Clique</button>
+</div>
+
+<div class="page-wrap">
+
+<!-- ══════════════════════════
+     TAB 1  WAVECONFIG
+══════════════════════════ -->
+<div id="pane-wc" class="pane wc-pane active">
+
+  <!-- Stage -->
+  <div class="wc-stage" id="wc_stage">
+    <video class="wc-bg-video" id="wc_video"
+      src="https://www.pexels.com/pt-br/download/video/6957953/"
+      autoplay loop muted playsinline></video>
+    <img class="wc-bg-image" id="wc_img"
+      src="https://images.pexels.com/photos/7782949/pexels-photo-7782949.jpeg"
+      alt="background" crossorigin="anonymous" style="display:none"/>
+    <div class="wc-led-grid" id="wc_grid"></div>
+    <div class="wc-dividers" id="wc_dividers"></div>
+    <div class="wc-overlay">
+      <div class="wc-tag">Waveled  WaveConfig</div>
+      <div class="wc-dims" id="wc_dims_badge">
+        <strong id="wc_badge_total"> × </strong>
+        <span id="wc_badge_info">Configure para ver dimensões</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="wc-controls">
+    <div class="sec" style="margin-top:0">Configuração do Ecrã</div>
+    <div class="wc-controls-grid">
+
+      <div class="wc-ctrl-group">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="wc-ctrl-label">Largura da Parede (m)</span>
+          <span class="wc-ctrl-val" id="wc_lbl_w">5.0 m</span>
+        </div>
+        <input type="range" class="wc-range" id="wc_wall_w" min="1" max="20" step="0.5" value="5" oninput="wcUpdate()"/>
+      </div>
+
+      <div class="wc-ctrl-group">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="wc-ctrl-label">Altura da Parede (m)</span>
+          <span class="wc-ctrl-val" id="wc_lbl_h">3.0 m</span>
+        </div>
+        <input type="range" class="wc-range" id="wc_wall_h" min="0.5" max="12" step="0.5" value="3" oninput="wcUpdate()"/>
+      </div>
+
+      <div class="wc-ctrl-group">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="wc-ctrl-label">Pixel Pitch (mm)</span>
+          <span class="wc-ctrl-val" id="wc_lbl_pp">1.56 mm</span>
+        </div>
+        <input type="range" class="wc-range" id="wc_pitch" min="0.9" max="6" step="0.1" value="1.5625" oninput="wcUpdate()"/>
+      </div>
+
+      <div class="wc-ctrl-group">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="wc-ctrl-label">Largura Gabinete (mm)</span>
+          <span class="wc-ctrl-val" id="wc_lbl_cw">500 mm</span>
+        </div>
+        <input type="range" class="wc-range" id="wc_cab_w" min="100" max="1000" step="50" value="500" oninput="wcUpdate()"/>
+      </div>
+
+      <div class="wc-ctrl-group">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="wc-ctrl-label">Altura Gabinete (mm)</span>
+          <span class="wc-ctrl-val" id="wc_lbl_ch">1000 mm</span>
+        </div>
+        <input type="range" class="wc-range" id="wc_cab_h" min="100" max="1500" step="50" value="1000" oninput="wcUpdate()"/>
+      </div>
+
+      <div class="wc-ctrl-group">
+        <div class="wc-ctrl-label" style="margin-bottom:8px">Fundo da Pré-visualização</div>
+        <div class="wc-bg-toggle">
+          <button class="wc-bg-btn active" id="wc_bg_video_btn" onclick="wcSetBg('video')">▶ Vídeo</button>
+          <button class="wc-bg-btn" id="wc_bg_image_btn" onclick="wcSetBg('image')">⬛ Imagem</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Live results dark -->
+  <div class="wc-results">
+    <div class="sec" style="margin-top:0">Resultado em Tempo Real</div>
+    <div class="wc-results-grid">
+      <div class="wc-res-card"><div class="wc-res-lbl">Colunas</div><div class="wc-res-val" id="wc_r_cols"></div><div class="wc-res-unit">gabinetes</div></div>
+      <div class="wc-res-card"><div class="wc-res-lbl">Linhas</div><div class="wc-res-val" id="wc_r_rows"></div><div class="wc-res-unit">gabinetes</div></div>
+      <div class="wc-res-card"><div class="wc-res-lbl">Total Gabinetes</div><div class="wc-res-val" id="wc_r_total"></div><div class="wc-res-unit">unidades</div></div>
+      <div class="wc-res-card"><div class="wc-res-lbl">Resolução Total</div><div class="wc-res-val" id="wc_r_res" style="font-size:14px"></div><div class="wc-res-unit">píxeis</div></div>
+      <div class="wc-res-card"><div class="wc-res-lbl">Dimensão Real</div><div class="wc-res-val" id="wc_r_dim" style="font-size:14px"></div><div class="wc-res-unit">m × m</div></div>
+      <div class="wc-res-card"><div class="wc-res-lbl">Pixel Pitch</div><div class="wc-res-val" id="wc_r_pp"></div><div class="wc-res-unit">mm</div></div>
+      <div class="wc-res-card"><div class="wc-res-lbl">Dist. Visualização</div><div class="wc-res-val" id="wc_r_dist"></div><div class="wc-res-unit">metros</div></div>
+      <div class="wc-res-card"><div class="wc-res-lbl">Área do Ecrã</div><div class="wc-res-val" id="wc_r_area"></div><div class="wc-res-unit">m²</div></div>
+    </div>
+    <div class="wc-export-row">
+      <span class="wc-export-label">Exportar configuração WaveConfig</span>
+      <button class="wc-export-btn" id="wc_export" onclick="exportPdf('wc')">
+        <span class="btn-spinner"></span>
+        <svg class="btn-icon-wc" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Exportar PDF
+      </button>
+    </div>
+  </div>
+
+</div><!-- /pane-wc -->
+
+<!-- ══════════════════════════
+     TAB 2  PAINEL ÚNICO
+══════════════════════════ -->
+<div id="pane-single" class="pane">
+  <div class="two-col">
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-title">Layout de Painel Único</div>
+        <div class="card-sub">Calcule o layout ideal para um modelo de gabinete Wave dentro das dimensões especificadas.</div>
+      </div>
+      <div class="card-body">
+        <div class="sec">Selecção de Gabinete</div>
+        <div class="field">
+          <label class="field-label">Modelo de Gabinete</label>
+          <select class="fs" id="s1_model">
+            <option value="">Seleccionar modelo...</option>
+            <optgroup label="Wave Slim III MIP 1.5">
+              <option value="uslimiii-mip-15-500x1000">Wave Slim III MIP 1.5  500×1000 mm</option>
+              <option value="uslimiii-mip-15-500x500">Wave Slim III MIP 1.5  500×500 mm</option>
+              <option value="uslimiii-mip-15-500x250">Wave Slim III MIP 1.5  500×250 mm</option>
+              <option value="uslimiii-mip-15-250x500">Wave Slim III MIP 1.5  250×500 mm</option>
+              <option value="uslimiii-mip-15-250x750">Wave Slim III MIP 1.5  250×750 mm</option>
+              <option value="uslimiii-mip-15-750x250">Wave Slim III MIP 1.5  750×250 mm</option>
+            </optgroup>
+            <optgroup label="Wave Mini W 0.9">
+              <option value="uminiw-09-600x337">Wave Mini W 0.9  600×337.5 mm</option>
+              <option value="uminiw-09-300x337">Wave Mini W 0.9  300×337.5 mm</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="sec">Dimensões da Parede</div>
+        <div class="row2">
+          <div class="field"><label class="field-label">Largura</label><input type="number" class="fi" id="s1_ww" value="5" step="0.1" min="0.1"/></div>
+          <div class="field"><label class="field-label">Altura</label><input type="number" class="fi" id="s1_wh" value="3" step="0.1" min="0.1"/></div>
+        </div>
+        <div class="field">
+          <label class="field-label">Unidade</label>
+          <select class="fs" id="s1_unit"><option value="meters">Metros</option><option value="feet">Pés</option></select>
+        </div>
+        <div class="sec">Parâmetros Opcionais</div>
+        <label class="check-row"><input type="checkbox" id="s1_power" checked/><span>Incluir Consumo Energético</span></label>
+        <label class="check-row"><input type="checkbox" id="s1_weight" checked/><span>Incluir Dados de Peso</span></label>
+        <button class="calc-btn" id="s1_btn" onclick="calcSingle()">
+          <span class="btn-spinner"></span><span class="btn-text">Calcular Layout Ideal</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-empty" id="s1_empty">
+        <div class="result-empty-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.4"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/><line x1="15" y1="9" x2="15" y2="21"/></svg></div>
+        <div class="result-empty-title">Sem resultados</div>
+        <div class="result-empty-sub">Seleccione um modelo e configure as dimensões da parede.</div>
+      </div>
+      <div class="result-loading" id="s1_loading"><div class="spinner-ring"></div><span>A calcular layout...</span></div>
+      <div class="result-content" id="s1_content">
+        <div class="result-header">
+          <div class="result-title">Resultados do Layout</div>
+          <button class="export-btn" id="s1_export" onclick="exportPdf('single')">
+            <span class="btn-spinner light"></span>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Exportar PDF
+          </button>
+        </div>
+        <div id="s1_stats"></div>
+        <div id="s1_preview"></div>
+        <button class="json-toggle-btn" onclick="toggleJson('s1_json','s1_jbtn')" id="s1_jbtn">Ver JSON</button>
+        <pre class="json-pre" id="s1_json"></pre>
+      </div>
+      <div class="err-box" id="s1_err"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════
+     TAB 3  UM CLIQUE
+══════════════════════════ -->
+<div id="pane-oc" class="pane">
+  <div class="sub-toggle">
+    <button class="sub-btn active" id="oc_s_btn" onclick="setOcMode('single')">Modo Painel Único</button>
+    <button class="sub-btn" id="oc_m_btn" onclick="setOcMode('multi')">Modo Multi-Painel</button>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-title">Calcular + Pré-visualizar</div>
+        <div class="card-sub">Resultados e pré-visualização SVG numa única requisição à API Waveled.</div>
+      </div>
+      <div class="card-body">
+        <div id="oc_form_single">
+          <div class="sec">Selecção de Gabinete</div>
+          <div class="field">
+            <select class="fs" id="oc_s_model">
+              <option value="">Seleccionar modelo...</option>
+              <optgroup label="Wave Slim III MIP 1.5">
+                <option value="uslimiii-mip-15-500x1000">Wave Slim III MIP 1.5  500×1000 mm</option>
+                <option value="uslimiii-mip-15-500x500">Wave Slim III MIP 1.5  500×500 mm</option>
+                <option value="uslimiii-mip-15-500x250">Wave Slim III MIP 1.5  500×250 mm</option>
+                <option value="uslimiii-mip-15-250x500">Wave Slim III MIP 1.5  250×500 mm</option>
+              </optgroup>
+              <optgroup label="Wave Mini W 0.9">
+                <option value="uminiw-09-600x337">Wave Mini W 0.9  600×337.5 mm</option>
+                <option value="uminiw-09-300x337">Wave Mini W 0.9  300×337.5 mm</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="sec">Preset de Resolução</div>
+          <div class="preset-grid">
+            <button class="preset-btn active" onclick="setPreset('custom',this)">Personalizado</button>
+            <button class="preset-btn" onclick="setPreset('fhd',this)">FHD</button>
+            <button class="preset-btn" onclick="setPreset('uhd',this)">UHD</button>
+            <button class="preset-btn" onclick="setPreset('8k',this)">8K</button>
+          </div>
+          <div class="sec">Dimensões da Parede</div>
+          <div class="row2">
+            <div class="field"><label class="field-label">Largura</label><input type="number" class="fi" id="oc_s_ww" value="5" step="0.1" min="0.1"/></div>
+            <div class="field"><label class="field-label">Altura</label><input type="number" class="fi" id="oc_s_wh" value="3" step="0.1" min="0.1"/></div>
+          </div>
+          <div class="field"><label class="field-label">Unidade</label>
+            <select class="fs" id="oc_s_unit"><option value="meters">Metros</option><option value="feet">Pés</option></select>
+          </div>
+        </div>
+        <div id="oc_form_multi" style="display:none">
+          <div class="sec">Gabinete Principal</div>
+          <div class="field">
+            <select class="fs" id="oc_m_main">
+              <option value="">Seleccionar gabinete principal...</option>
+              <optgroup label="Wave Slim III MIP 1.5">
+                <option value="uslimiii-mip-15-500x1000">Wave Slim III MIP 1.5  500×1000 mm</option>
+                <option value="uslimiii-mip-15-500x500">Wave Slim III MIP 1.5  500×500 mm</option>
+              </optgroup>
+              <optgroup label="Wave Mini W 0.9">
+                <option value="uminiw-09-600x337">Wave Mini W 0.9  600×337.5 mm</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="sec">Dimensões da Parede (mm)</div>
+          <div class="row2">
+            <div class="field"><label class="field-label">Largura (mm)</label><input type="number" class="fi" id="oc_m_ww" value="5000" min="100"/></div>
+            <div class="field"><label class="field-label">Altura (mm)</label><input type="number" class="fi" id="oc_m_wh" value="3000" min="100"/></div>
+          </div>
+        </div>
+        <div class="sec">Opções de Pré-visualização</div>
+        <label class="check-row"><input type="checkbox" id="oc_dims" checked/><span>Mostrar Dimensões</span></label>
+        <label class="check-row"><input type="checkbox" id="oc_person"/><span>Mostrar Referência Humana</span></label>
+        <div class="sec">Parâmetros Opcionais</div>
+        <label class="check-row"><input type="checkbox" id="oc_power" checked/><span>Incluir Consumo Energético</span></label>
+        <label class="check-row"><input type="checkbox" id="oc_weight" checked/><span>Incluir Dados de Peso</span></label>
+        <button class="calc-btn" id="oc_btn" onclick="calcOneClick()">
+          <span class="btn-spinner"></span><span class="btn-text">Calcular e Pré-visualizar</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-empty" id="oc_empty">
+        <div class="result-empty-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.4"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="result-empty-title">Pronto para calcular</div>
+        <div class="result-empty-sub">Seleccione um gabinete e clique para obter layout e pré-visualização.</div>
+      </div>
+      <div class="result-loading" id="oc_loading"><div class="spinner-ring"></div><span>A processar pedido...</span></div>
+      <div class="result-content" id="oc_content">
+        <div class="result-header">
+          <div class="result-title" id="oc_result_title">Resultados</div>
+          <button class="export-btn" id="oc_export" onclick="exportPdf('oc')">
+            <span class="btn-spinner light"></span>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Exportar PDF
+          </button>
+        </div>
+        <div id="oc_stats"></div>
+        <div id="oc_preview"></div>
+        <button class="json-toggle-btn" onclick="toggleJson('oc_json','oc_jbtn')" id="oc_jbtn">Ver JSON</button>
+        <pre class="json-pre" id="oc_json"></pre>
+      </div>
+      <div class="err-box" id="oc_err"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /page-wrap -->
+
+<div id="pdf-stage"></div>
+
+<script>
+/* ════ CONSTANTS ════ */
+const API = 'https://led-api.unilumin-gtm.com';
+const WL_LOGO_PDF = 'https://ik.imagekit.io/fsobpyaa5i/Waveled_logo-02%20(1)%20(4).png?updatedAt=1762860348103';
+
+const CABINETS = {
+  'uslimiii-mip-15-500x1000':{label:'Wave Slim III MIP 1.5',w:500,h:1000,pp:1.5625,rw:320,rh:640,mp:180,tp:60,wt:10.5},
+  'uslimiii-mip-15-500x500': {label:'Wave Slim III MIP 1.5',w:500,h:500, pp:1.5625,rw:320,rh:320,mp:130,tp:45,wt:6.5},
+  'uslimiii-mip-15-500x250': {label:'Wave Slim III MIP 1.5',w:500,h:250, pp:1.5625,rw:320,rh:160,mp:90, tp:30,wt:4.0},
+  'uslimiii-mip-15-250x500': {label:'Wave Slim III MIP 1.5',w:250,h:500, pp:1.5625,rw:160,rh:320,mp:90, tp:30,wt:4.0},
+  'uslimiii-mip-15-250x750': {label:'Wave Slim III MIP 1.5',w:250,h:750, pp:1.5625,rw:160,rh:480,mp:110,tp:38,wt:5.2},
+  'uslimiii-mip-15-750x250': {label:'Wave Slim III MIP 1.5',w:750,h:250, pp:1.5625,rw:480,rh:160,mp:110,tp:38,wt:5.2},
+  'uminiw-09-600x337':       {label:'Wave Mini W 0.9',      w:600,h:337.5,pp:0.9375,rw:640,rh:360,mp:220,tp:80,wt:8.5},
+  'uminiw-09-300x337':       {label:'Wave Mini W 0.9',      w:300,h:337.5,pp:0.9375,rw:320,rh:360,mp:120,tp:42,wt:5.0},
+};
+
+let storedResults = [];
+let currentOcMode = 'single';
+let wcBgMode = 'video';
+let wcCalc = {};
+
+/* ════ HELPERS ════ */
+const g = id => document.getElementById(id);
+const v = id => { const e=g(id); return e?e.value:''; };
+const n = id => parseFloat(v(id))||0;
+const ch = id => { const e=g(id); return e?e.checked:false; };
+
+function cabSpec(key) {
+  const c=CABINETS[key]; if(!c) return null;
+  return {
+    dimensions:{width:c.w,height:c.h},
+    display:{pixelPitch:c.pp,resolution:{width:c.rw,height:c.rh}},
+    power:{maxPower:c.mp,typicalPower:c.tp},
+    physical:{weight:c.wt}
+  };
+}
+function setLoading(p) {
+  g(p+'_empty').style.display='none';
+  g(p+'_loading').style.display='flex';
+  g(p+'_content').classList.remove('visible');
+  g(p+'_err').style.display='none';
+}
+function setErr(p,msg) {
+  g(p+'_empty').style.display='none';
+  g(p+'_loading').style.display='none';
+  g(p+'_content').classList.remove('visible');
+  const e=g(p+'_err'); e.style.display='block'; e.textContent=msg;
+}
+function setContent(p) {
+  g(p+'_empty').style.display='none';
+  g(p+'_loading').style.display='none';
+  g(p+'_content').classList.add('visible');
+  g(p+'_err').style.display='none';
+}
+function btnLoad(id,loading) {
+  const btn=g(id); if(!btn) return;
+  btn.disabled=loading;
+  btn.classList.toggle('loading',loading);
+}
+function toggleJson(preId,btnId) {
+  const pre=g(preId),btn=g(btnId);
+  pre.classList.toggle('open');
+  btn.textContent=pre.classList.contains('open')?'Ocultar JSON':'Ver JSON';
+}
+
+/* ════ TABS ════ */
+function showTab(id,btn) {
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  g('pane-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='wc'){wcUpdate();wcStartVideo();}
+}
+
+/* ════ RENDERERS ════ */
+function sc(lbl,val,unit,wide,badge) {
+  return `<div class="stat-card${wide?' wide':''}">
+    ${badge?`<div class="stat-badge">${badge}</div>`:''}
+    <div class="stat-lbl">${lbl}</div>
+    <div class="stat-val">${val}</div>
+    ${unit?`<div class="stat-unit">${unit}</div>`:''}
+  </div>`;
+}
+function renderSingleStats(data) {
+  const d=data.data||data,L=d.layout||d.optimalLayout||d,S=d.statistics||d.stats||{},D=d.actualDimensions||d.dimensions||{};
+  const cols=L.columns??L.cols??S.columns??'',rows=L.rows??S.rows??'';
+  const total=L.totalCabinets??L.total??(typeof cols==='number'&&typeof rows==='number'?cols*rows:'');
+  const R=d.totalResolution||d.resolution||S.resolution||{};
+  const pw=d.totalPower||S.totalPower,wt=d.totalWeight||S.totalWeight;
+  let h='<div class="stat-grid">';
+  h+=sc('Colunas',cols,'gabinetes');
+  h+=sc('Linhas',rows,'gabinetes');
+  h+=sc('Total de Gabinetes',total,'unidades',false,'WAVE');
+  if(D.width!==undefined)  h+=sc('Largura Real',typeof D.width==='number'?D.width.toFixed(2):D.width,'m');
+  if(D.height!==undefined) h+=sc('Altura Real',typeof D.height==='number'?D.height.toFixed(2):D.height,'m');
+  if(R.width) h+=sc('Resolução Total',`${R.width} × ${R.height}`,'píxeis',true);
+  if(pw!=null) h+=sc('Potência Máx.',typeof pw==='number'?pw.toFixed(0):pw,'W');
+  if(wt!=null) h+=sc('Peso Total',typeof wt==='number'?wt.toFixed(1):wt,'kg');
+  h+='</div>'; return h;
+}
+function renderMultiStats(data) {
+  const d=data.data||data;
+  const combos=d.combinations||d.results||(Array.isArray(d)?d:[d]);
+  let h='';
+  combos.slice(0,5).forEach((c,i)=>{
+    const score=c.score??c.coverageScore??c.coveragePercentage??'';
+    const sd=typeof score==='number'?score.toFixed(1)+'%':score;
+    const area=c.totalArea??c.coveredArea??'';
+    const ad=typeof area==='number'?area.toFixed(2)+' m²':area;
+    h+=`<div style="background:var(--near-black);border:1px solid rgba(255,255,255,.07);border-radius:var(--r2);padding:16px;margin-bottom:10px">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--blue);margin-bottom:11px">Combinação ${i+1}</div>`;
+    if(c.cabinets||c.layout)(c.cabinets||c.layout||[]).forEach((cc,j)=>{
+      h+=`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px;color:#fff"><span style="color:rgba(255,255,255,.4)">Gabinete ${j+1}</span><span>${cc.columns??cc.cols??'?'} × ${cc.rows??'?'} unidades</span></div>`;
+    });
+    h+=`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px;color:#fff"><span style="color:rgba(255,255,255,.4)">Cobertura</span><span style="color:var(--blue)">${sd}</span></div>`;
+    h+=`<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;color:#fff"><span style="color:rgba(255,255,255,.4)">Área Total</span><span>${ad}</span></div></div>`;
+  });
+  return h||'<div style="color:var(--muted);font-size:13px;">Sem dados disponíveis.</div>';
+}
+function renderPreview(data,targetId) {
+  const d=data.data||data,pv=d.preview||d.svgPreview||d.visualization||{};
+  const svgStr=pv.svg||d.svg||'';
+  if(!svgStr&&!pv.url){g(targetId).innerHTML='';return;}
+  g(targetId).innerHTML=`<div class="preview-wrap"><div class="preview-lbl">Pré-visualização</div>${svgStr||`<img src="${pv.url}" alt="preview"/>`}</div>`;
+}
+function storeResult(label,data,cfg){storedResults.push({label,data,cfg});}
+
+/* ════ API ════ */
+async function callApi(endpoint,body) {
+  const res=await fetch(API+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let data; try{data=await res.json();}catch{data={};}
+  if(!res.ok) throw new Error(data?.message||data?.error||`HTTP ${res.status}`);
+  return data;
+}
+
+/* ════ SINGLE ════ */
+async function calcSingle() {
+  const key=v('s1_model'); if(!key){alert('Seleccione um modelo.');return;}
+  btnLoad('s1_btn',true); setLoading('s1');
+  try {
+    const data=await callApi('/api/calculate/optimal-layout-with-preview',{
+      cabinetSpecs:cabSpec(key),
+      roomConfig:{dimensions:{width:n('s1_ww'),height:n('s1_wh')},unit:v('s1_unit')||'meters'},
+      options:{includePower:ch('s1_power'),includeWeight:ch('s1_weight')}
+    });
+    g('s1_stats').innerHTML=renderSingleStats(data);
+    renderPreview(data,'s1_preview');
+    g('s1_json').textContent=JSON.stringify(data,null,2);
+    g('s1_json').classList.remove('open');g('s1_jbtn').textContent='Ver JSON';
+    setContent('s1');
+    const c=CABINETS[key];
+    storeResult('Painel Único',data,{type:'single',model:key,modelLabel:c?.label||key,wallW:v('s1_ww'),wallH:v('s1_wh'),unit:v('s1_unit')||'meters',cabW:c?.w,cabH:c?.h,pixelPitch:c?.pp,weight:c?.wt,maxPower:c?.mp,typPower:c?.tp,includePower:ch('s1_power'),includeWeight:ch('s1_weight')});
+  } catch(e){setErr('s1',`Erro: ${e.message}`);}
+  finally{btnLoad('s1_btn',false);}
+}
+
+/* ════ ONE CLICK ════ */
+function setOcMode(m) {
+  currentOcMode=m;
+  g('oc_s_btn').classList.toggle('active',m==='single');
+  g('oc_m_btn').classList.toggle('active',m==='multi');
+  g('oc_form_single').style.display=m==='single'?'':'none';
+  g('oc_form_multi').style.display=m==='multi'?'':'none';
+}
+function setPreset(p,el) {
+  document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+async function calcOneClick() {
+  btnLoad('oc_btn',true); setLoading('oc');
+  const previewOpts={showDimensions:ch('oc_dims'),showPersonReference:ch('oc_person')};
+  const optParams={includePower:ch('oc_power'),includeWeight:ch('oc_weight')};
+  try {
+    let endpoint,body,cfg;
+    if(currentOcMode==='single'){
+      const key=v('oc_s_model'); if(!key){alert('Seleccione um modelo.');btnLoad('oc_btn',false);return;}
+      const c=CABINETS[key];
+      endpoint='/api/calculate/optimal-layout-with-preview';
+      body={cabinetSpecs:cabSpec(key),roomConfig:{dimensions:{width:n('oc_s_ww'),height:n('oc_s_wh')},unit:v('oc_s_unit')||'meters'},previewOptions:previewOpts,options:optParams};
+      cfg={type:'single',model:key,modelLabel:c?.label||key,wallW:v('oc_s_ww'),wallH:v('oc_s_wh'),unit:v('oc_s_unit')||'meters',cabW:c?.w,cabH:c?.h,pixelPitch:c?.pp,weight:c?.wt,maxPower:c?.mp,typPower:c?.tp,...optParams};
+    } else {
+      const mainKey=v('oc_m_main'); if(!mainKey){alert('Seleccione um gabinete principal.');btnLoad('oc_btn',false);return;}
+      const mc=CABINETS[mainKey];
+      endpoint='/api/calculate/smart-combination-with-preview';
+      body={cabinetSpecs:[cabSpec(mainKey)],roomConfig:{dimensions:{width:n('oc_m_ww'),height:n('oc_m_wh')},unit:'millimeters'},previewOptions:previewOpts,options:optParams};
+      cfg={type:'multi',mainModel:mainKey,mainLabel:mc?.label||mainKey,wallW:v('oc_m_ww'),wallH:v('oc_m_wh'),...optParams};
+    }
+    const data=await callApi(endpoint,body);
+    g('oc_result_title').textContent=currentOcMode==='single'?'Resultados  Painel Único':'Resultados  Multi-Painel';
+    g('oc_stats').innerHTML=currentOcMode==='single'?renderSingleStats(data):renderMultiStats(data);
+    renderPreview(data,'oc_preview');
+    g('oc_json').textContent=JSON.stringify(data,null,2);
+    g('oc_json').classList.remove('open');g('oc_jbtn').textContent='Ver JSON';
+    setContent('oc');
+    storeResult('Um Clique',data,cfg);
+  } catch(e){setErr('oc',`Erro: ${e.message}`);}
+  finally{btnLoad('oc_btn',false);}
+}
+
+/* ════ WAVECONFIG ════ */
+function wcStartVideo() {
+  const vid=g('wc_video');
+  if(vid&&vid.paused) vid.play().catch(()=>{});
+}
+
+function wcSetBg(mode) {
+  wcBgMode=mode;
+  const vid=g('wc_video'), img=g('wc_img');
+  if(mode==='video') {
+    vid.style.display=''; img.style.display='none';
+    vid.play().catch(()=>{});
+  } else {
+    // show image on top of black (ensure it's visible)
+    vid.pause();
+    vid.style.display='none';
+    img.style.display='block';
+  }
+  g('wc_bg_video_btn').classList.toggle('active',mode==='video');
+  g('wc_bg_image_btn').classList.toggle('active',mode==='image');
+}
+
+function wcUpdate() {
+  const wallW=parseFloat(g('wc_wall_w').value)||5;
+  const wallH=parseFloat(g('wc_wall_h').value)||3;
+  const pitch=parseFloat(g('wc_pitch').value)||1.5625;
+  const cabW=parseFloat(g('wc_cab_w').value)||500;
+  const cabH=parseFloat(g('wc_cab_h').value)||1000;
+
+  g('wc_lbl_w').textContent=wallW.toFixed(1)+' m';
+  g('wc_lbl_h').textContent=wallH.toFixed(1)+' m';
+  g('wc_lbl_pp').textContent=pitch.toFixed(2)+' mm';
+  g('wc_lbl_cw').textContent=cabW+' mm';
+  g('wc_lbl_ch').textContent=cabH+' mm';
+
+  const cols=Math.floor((wallW*1000)/cabW);
+  const rows=Math.floor((wallH*1000)/cabH);
+  const total=cols*rows;
+  const realW=(cols*cabW/1000).toFixed(2);
+  const realH=(rows*cabH/1000).toFixed(2);
+  const pxPerCabW=Math.round(cabW/pitch);
+  const pxPerCabH=Math.round(cabH/pitch);
+  const resW=cols*pxPerCabW;
+  const resH=rows*pxPerCabH;
+  const viewDist=(pitch*3000/1000).toFixed(1);
+  const area=(parseFloat(realW)*parseFloat(realH)).toFixed(2);
+
+  wcCalc={wallW,wallH,pitch,cabW,cabH,cols,rows,total,realW,realH,resW,resH,viewDist,area};
+
+  g('wc_r_cols').textContent=cols||'';
+  g('wc_r_rows').textContent=rows||'';
+  g('wc_r_total').textContent=total||'';
+  g('wc_r_res').textContent=cols&&rows?`${resW}×${resH}`:'';
+  g('wc_r_dim').textContent=cols&&rows?`${realW}×${realH}`:'';
+  g('wc_r_pp').textContent=pitch.toFixed(2);
+  g('wc_r_dist').textContent=viewDist;
+  g('wc_r_area').textContent=cols&&rows?area:'';
+
+  g('wc_badge_total').textContent=cols&&rows?`${realW} × ${realH} m`:' × ';
+  g('wc_badge_info').textContent=cols&&rows?`${cols}×${rows} gabinetes · ${resW}×${resH}px`:'Configure para ver dimensões';
+
+  const pixelSize=Math.max(2,pitch*1.8);
+  g('wc_grid').style.backgroundSize=`${pixelSize}px ${pixelSize}px`;
+
+  const stage=g('wc_stage');
+  const stW=stage.offsetWidth||800;
+  const scale=stW/(wallW*1000);
+  const cabPxW=cabW*scale;
+  const cabPxH=cabH*scale;
+
+  const divs=g('wc_dividers');
+  let html='';
+  if(cols>0&&rows>0){
+    for(let c=1;c<cols;c++){const x=c*cabPxW;html+=`<div class="wc-div-v" style="left:${x}px"></div>`;}
+    for(let r=1;r<rows;r++){const y=r*cabPxH;html+=`<div class="wc-div-h" style="top:${y}px"></div>`;}
+  }
+  divs.innerHTML=html;
+}
+
+// Start WaveConfig on load (it's the first tab)
+window.addEventListener('load',()=>{
+  wcUpdate();
+  wcStartVideo();
+});
+
+// Also update on resize
+window.addEventListener('resize',()=>{ if(g('pane-wc').classList.contains('active')) wcUpdate(); });
+
+/* ════ PDF EXPORT ════ */
+async function exportPdf(pane) {
+  const btnId=pane==='single'?'s1_export':pane==='oc'?'oc_export':'wc_export';
+  const exportBtn=g(btnId);
+  exportBtn.disabled=true;exportBtn.classList.add('loading');
+
+  let cfg=null,statsHtml='',previewHtml='';
+
+  if(pane==='wc'){
+    cfg={type:'waveconfig',...wcCalc};
+  } else {
+    const statsId=pane==='single'?'s1_stats':'oc_stats';
+    const previewId=pane==='single'?'s1_preview':'oc_preview';
+    for(let i=storedResults.length-1;i>=0;i--){
+      const sr=storedResults[i];
+      if(pane==='single'&&sr.cfg?.type==='single'){cfg=sr.cfg;break;}
+      if(pane==='oc'){cfg=sr.cfg;break;}
+    }
+    statsHtml=g(statsId)?.innerHTML||'';
+    const preEl=g(previewId);
+    if(preEl){
+      const svgEl=preEl.querySelector('svg'),imgEl=preEl.querySelector('img');
+      if(svgEl){const s=new XMLSerializer();const enc='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.serializeToString(svgEl));previewHtml=`<div class="pdf-preview-box"><img src="${enc}" style="width:100%;height:auto;display:block"/></div>`;}
+      else if(imgEl){previewHtml=`<div class="pdf-preview-box"><img src="${imgEl.src}" style="width:100%;height:auto;display:block"/></div>`;}
+    }
+  }
+
+  let cfgHtml='';
+  if(cfg){
+    const rows=cfg.type==='single'?[
+      ['Modelo de Gabinete',cfg.modelLabel||cfg.model||''],
+      ['Gabinete (L×A)',`${cfg.cabW||''} × ${cfg.cabH||''} mm`],
+      ['Largura da Parede',`${cfg.wallW} ${cfg.unit==='meters'?'m':cfg.unit==='feet'?'pés':'mm'}`],
+      ['Altura da Parede',`${cfg.wallH} ${cfg.unit==='meters'?'m':cfg.unit==='feet'?'pés':'mm'}`],
+      ['Pixel Pitch',`${cfg.pixelPitch||cfg.pitch||''} mm`],
+      ['Peso/Gabinete',`${cfg.weight||''} kg`],
+      ['Potência Máxima',`${cfg.maxPower||''} W`],
+      ['Potência Típica',`${cfg.typPower||''} W`],
+    ]:[
+      ['Largura da Parede',`${cfg.wallW} m`],
+      ['Altura da Parede',`${cfg.wallH} m`],
+      ['Pixel Pitch',`${cfg.pitch} mm`],
+      ['Largura Gabinete',`${cfg.cabW} mm`],
+      ['Altura Gabinete',`${cfg.cabH} mm`],
+      ['Colunas × Linhas',`${cfg.cols} × ${cfg.rows}`],
+      ['Dimensão Real',`${cfg.realW} × ${cfg.realH} m`],
+      ['Área do Ecrã',`${cfg.area} m²`],
+      ['Resolução Total',`${cfg.resW} × ${cfg.resH} px`],
+      ['Dist. Visualização',`${cfg.viewDist} m`],
+    ];
+    cfgHtml='<div class="pdf-cfg-grid">'+rows.map(([l,val])=>`<div class="pdf-cfg-card"><div class="pdf-cfg-lbl">${l}</div><div class="pdf-cfg-val">${val}</div></div>`).join('')+'</div>';
+  }
+
+  if(cfg?.type==='waveconfig'){
+    statsHtml=`<div class="pdf-stat-grid">
+      ${[['Colunas',cfg.cols,'gabinetes'],['Linhas',cfg.rows,'gabinetes'],['Total Gabinetes',cfg.total,'unidades'],
+         ['Largura Real',cfg.realW+' m','actual'],['Altura Real',cfg.realH+' m','actual'],
+         ['Pixel Pitch',cfg.pitch,'mm'],['Distância Ideal',cfg.viewDist,'m'],['Área',cfg.area,'m²']]
+       .map(([l,val,u])=>`<div class="pdf-stat-card"><div class="pdf-stat-lbl">${l}</div><div class="pdf-stat-val">${val}</div><div class="pdf-stat-unit">${u}</div></div>`).join('')}
+    </div>`;
+    // capture the live stage
+    try {
+      const stageEl=g('wc_stage');
+      const canvas=await html2canvas(stageEl,{scale:1.5,useCORS:true,allowTaint:true,logging:false});
+      const imgData=canvas.toDataURL('image/jpeg',.88);
+      previewHtml=`<div class="pdf-preview-box"><img src="${imgData}" style="width:100%;height:auto;display:block"/></div>`;
+    } catch(e){previewHtml='';}
+  } else {
+    statsHtml=statsHtml
+      .replace(/class="stat-card/g,'class="pdf-stat-card')
+      .replace(/class="stat-lbl/g,'class="pdf-stat-lbl')
+      .replace(/class="stat-val/g,'class="pdf-stat-val')
+      .replace(/class="stat-unit/g,'class="pdf-stat-unit')
+      .replace(/class="stat-badge"/g,'style="display:none"');
+  }
+
+  const now=new Date();
+  const dateStr=now.toLocaleDateString('pt-PT',{day:'2-digit',month:'long',year:'numeric'});
+
+  const stage=g('pdf-stage');
+  stage.innerHTML=`
+    <div class="pdf-page2">
+      <div class="pdf-header">
+        <img class="pdf-logo-img" src="${WL_LOGO_PDF}" alt="Waveled" crossorigin="anonymous"/>
+        <div class="pdf-date">Relatório de Configuração LED<br/>Gerado em ${dateStr}</div>
+      </div>
+      <div class="pdf-accent-bar"></div>
+      ${cfg?`<div class="pdf-sec">Configuração do Projecto</div>${cfgHtml}`:''}
+      <div class="pdf-sec">Resultados do Cálculo</div>
+      <div>${statsHtml}</div>
+      ${previewHtml?`<div class="pdf-sec">Pré-visualização do Layout</div>${previewHtml}`:''}
+      <div class="pdf-footer">
+        <span>Waveled  LED Display Solutions · waveled.com</span>
+        <span>${dateStr}</span>
+      </div>
+    </div>`;
+
+  await new Promise(r=>setTimeout(r,600));
+
+  try {
+    const {jsPDF}=window.jspdf;
+    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const W=210,H=297;
+
+    /* Page 1  Dark cover */
+    pdf.setFillColor(10,10,10);
+    pdf.rect(0,0,W,H,'F');
+
+    // gradient bar top
+    for(let i=0;i<W;i++){
+      const t=i/W;
+      const r=Math.round(26+(0-26)*t),gr=Math.round(86+(0-86)*t),b=Math.round(219+(0-219)*t+219*(1-t)*0.5);
+      pdf.setFillColor(r,gr,b);
+      pdf.rect(i,0,1,4,'F');
+    }
+
+    // logo on cover
+    await new Promise((resolve)=>{
+      const img=new Image();img.crossOrigin='anonymous';
+      img.onload=()=>{
+        const c=document.createElement('canvas');
+        const maxW=220,maxH=80;
+        const ratio=img.naturalWidth/img.naturalHeight;
+        let cW=maxW,cH=maxW/ratio;
+        if(cH>maxH){cH=maxH;cW=maxH*ratio;}
+        c.width=cW*2;c.height=cH*2;
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        const pdfW=cW*0.264583,pdfH=cH*0.264583;
+        pdf.addImage(c.toDataURL('image/png'),'PNG',(W-pdfW)/2,(H-pdfH)/2-20,pdfW,pdfH);
+        resolve();
+      };
+      img.onerror=()=>{
+        pdf.setFontSize(32);pdf.setTextColor(255,255,255);
+        pdf.text('waveled',W/2,H/2,{align:'center'});
+        resolve();
+      };
+      img.src=WL_LOGO_PDF+'&t='+Date.now();
+    });
+
+    pdf.setFontSize(10);pdf.setTextColor(120,130,150);
+    pdf.text('LED Display Solutions',W/2,H/2+20,{align:'center'});
+    pdf.setFontSize(8);pdf.setTextColor(70,80,100);
+    pdf.text(dateStr,W/2,H/2+30,{align:'center'});
+
+    /* Page 2  Report */
+    pdf.addPage();
+    const canvas2=await html2canvas(stage.querySelector('.pdf-page2'),{
+      scale:2,useCORS:true,allowTaint:true,backgroundColor:'#ffffff',logging:false,width:794
+    });
+    const img2=canvas2.toDataURL('image/jpeg',.93);
+    const ratio=canvas2.width/canvas2.height;
+    const pdfH=Math.min(H,W/ratio);
+    pdf.addImage(img2,'JPEG',0,0,W,pdfH);
+
+    stage.innerHTML='';
+    pdf.save(`waveled-config-${Date.now()}.pdf`);
+  } catch(err){
+    console.error(err);
+    alert('Erro ao exportar PDF: '+err.message);
+  } finally {
+    exportBtn.disabled=false;exportBtn.classList.remove('loading');
+  }
+}
+</script>
+</body>
+</html>

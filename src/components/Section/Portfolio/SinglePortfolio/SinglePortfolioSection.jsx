@@ -10,7 +10,7 @@ export default function SinglePortfolioSection({ item }) {
   
   const isBrowser = typeof window !== "undefined";
   const protocol = isBrowser && window.location.protocol === "https:" ? "https" : "http";
-  const BASE_API =  protocol === "https"  ?  'https://waveledserver.vercel.app' : "http://localhost:4000";
+  const BASE_API =  protocol === "https"  ?  'https://waveserver.waveled.com' : "https://waveserver.waveled.com";
 
   return (
     <div className="section tekup-section-padding">
@@ -22,7 +22,7 @@ export default function SinglePortfolioSection({ item }) {
                 <div className="tekup-pd-content-item">
                   <h3>Visão geral do projeto</h3> 
                   <p>
-                    <b>{title}</b> — desenvolvido para <b>{company}</b>.
+                    <b>{title}</b>  desenvolvido para <b>{company}</b>.
                   </p>
 
                   {/* Se tiveres HTML rico guardado no campo, mostramos aqui */}

@@ -26,8 +26,8 @@ const TestimonialSection = () => {
     typeof window !== "undefined" && window.location.protocol === "https:" ? "https" : "http";
   const BaseUrl =
     protocol === "https"
-      ? "https://waveledserver.vercel.app"
-      : "http://localhost:4000";
+      ? "https://waveserver.waveled.com"
+      : "https://waveserver.waveled.com";
 
   useEffect(() => {
     const controller = new AbortController();

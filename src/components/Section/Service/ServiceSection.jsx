@@ -11,11 +11,11 @@ export default function ServiceSection() {
   const [error, setError] = useState("");
 
   const BaseUrl = useMemo(() => {
-    if (typeof window === "undefined") return "https://waveledserver.vercel.app";
+    if (typeof window === "undefined") return "https://waveserver.waveled.com";
     const protocol = window.location.protocol === "https:" ? "https" : "http";
     return protocol === "https"
-      ? "https://waveledserver.vercel.app"
-      : "http://localhost:4000";
+      ? "https://waveserver.waveled.com"
+      : "https://waveserver.waveled.com";
   }, []);
 
   async function loadServicesPage() {

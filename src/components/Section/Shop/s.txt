@@ -534,7 +534,7 @@ function ShopSection() {
     images: [
       "https://res.cloudinary.com/dcl5uszfj/image/upload/v1765546380/waveled/uploads/smcqd5ii6bokpmyehuw2.jpg",
       "https://res.cloudinary.com/dcl5uszfj/image/upload/v1765800718/waveled/uploads/dvcmwwu2ztz9jybh0qp5.jpg",
-      "http://localhost:4000/uploads/1761930429747_tpqlS4NE.png",
+      "https://waveserver.waveled.com/uploads/1761930429747_tpqlS4NE.png",
       "https://res.cloudinary.com/dcl5uszfj/image/upload/v1765801082/waveled/uploads/d5fpkyksw11iftkboldz.jpg",
     ],
     title: "Painel led Interativo para consulta de informação e engajamento",
@@ -658,10 +658,10 @@ function ShopSection() {
                 image: "https://res.cloudinary.com/dcl5uszfj/image/upload/v1765279682/waveled/uploads/cgeduuafgxjta3cowo2s.jpg",
               },
               {
-                title: "WaveLED — Produtos & Soluções",
+                title: "WaveLED  Produtos & Soluções",
                 desc: "Venda, montagem e aluguer com suporte técnico completo.",
                 link: "",
-                image: "http://localhost:4000/uploads/1761930429747_tpqlS4NE.png",
+                image: "https://waveserver.waveled.com/uploads/1761930429747_tpqlS4NE.png",
               },
             ]}
           />

@@ -56,8 +56,8 @@ export default function SolutionMegaMenu() {
     isBrowser && window.location.protocol === "https:" ? "https" : "http";
   const API_BASE =
     protocol === "https"
-      ? "https://waveledserver.vercel.app"
-      : "http://localhost:4000";
+      ? "https://waveserver.waveled.com"
+      : "https://waveserver.waveled.com";
 
   async function fetchJson(url) {
     const r = await fetch(url, { credentials: "include", cache: "no-store" });

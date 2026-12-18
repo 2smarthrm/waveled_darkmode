@@ -66,7 +66,7 @@ Em vez de “last_sync_at” simples, o ideal é ter um **cursor/token** do serv
 
 Pensa em **2 fases** (push e pull) + conflitos.
 
-### Fase 1 — PUSH (offline → online)
+### Fase 1  PUSH (offline → online)
 
 O device envia **apenas**:
 
@@ -83,7 +83,7 @@ No servidor, aplica com **UPSERT por (tenant_id, id_global)**:
 
 **Resultado:** tu não envias “o que já existe e não mudou”, porque só mandas “deltas” (via change log ou updated_at).
 
-### Fase 2 — PULL (online → offline)
+### Fase 2  PULL (online → offline)
 
 Depois do push, o device pede ao servidor:
 
@@ -132,7 +132,7 @@ Aqui entram as proteções:
 * **Idempotência**: UPSERT + unique (tenant_id, id_global) garante que repetir não duplica.
 * **Soft delete**: evita “apagões” por erro e permite re-sync/recuperação.
 * **Validação de tenant**: o servidor nunca aceita writes sem confirmar `tenant_id` e permissões.
-* **Ordem de entidades** (se tens relações): primeiro entidades “pai” (ex: clientes), depois “filhos” (ex: faturas/linhas) — ou então suportas “deferred constraints”/fila.
+* **Ordem de entidades** (se tens relações): primeiro entidades “pai” (ex: clientes), depois “filhos” (ex: faturas/linhas)  ou então suportas “deferred constraints”/fila.
 * **Migrações de schema**: `schema_version` no sync_state para não sincronizar dados incompatíveis.
 
 ---

@@ -1,107 +1,56 @@
 "use client";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import Slider from "react-slick";
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
-import { GoArrowLeft, GoArrowRight } from "react-icons/go";
-import { FaPlay, FaPause } from "react-icons/fa";
+import { GoArrowRight } from "react-icons/go";
 import DOMPurify from "dompurify";
-
-function NextArrow({ onClick }) {
-  return (
-    <button type="button" className="navArrow navNext" onClick={onClick} aria-label="Próximo">
-      <span className="icon">
-        <GoArrowRight />
-      </span>
-    </button>
-  );
-}
-
-function PrevArrow({ onClick }) {
-  return (
-    <button type="button" className="navArrow navPrev" onClick={onClick} aria-label="Anterior">
-      <span className="icon">
-        <GoArrowLeft />
-      </span>
-    </button>
-  );
-}
 
 export default function HeroSection() {
   const router = useRouter();
-  const sliderRef = useRef(null);
 
   const isBrowser = typeof window !== "undefined";
   const protocol = isBrowser && window.location.protocol === "https:" ? "https" : "http";
-  const API_BASE = protocol === "https" ? "https://waveledserver.vercel.app" : "http://localhost:4000";
-
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isHover, setIsHover] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
-  const [pausedByInteraction, setPausedByInteraction] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const rafRef = useRef(null);
-  const startRef = useRef(0);
-
-  const [slides, setSlides] = useState([]);
-  const [slidesLoading, setSlidesLoading] = useState(true);
+  const API_BASE =
+    protocol === "https" ? "https://waveserver.waveled.com" : "https://waveserver.waveled.com";
 
   const AUTOPLAY_MS = 6000;
 
-  const resetProgress = () => {
-    startRef.current = performance.now();
-    setProgress(0);
-  };
+  const [slides, setSlides] = useState([]);
+  const [slidesLoading, setSlidesLoading] = useState(true);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [prevIndex, setPrevIndex] = useState(null);
+  const [progress, setProgress] = useState(0);
+  const [userPaused, setUserPaused] = useState(false);
+  const [animating, setAnimating] = useState(false);
+  const [fadeState, setFadeState] = useState("idle"); // "idle" | "fading-out" | "fading-in"
 
- 
-  const shouldRun = () => !userPaused && !pausedByInteraction;
+  const touchStartX = useRef(null);
+  const touchStartY = useRef(null);
+  const rafRef = useRef(null);
+  const startRef = useRef(0);
+  const pausedRef = useRef(false);
+  const mouseStartX = useRef(null);
+  const isDragging = useRef(false);
 
-  const tick = (t) => {
-    const elapsed = t - startRef.current;
-    const p = Math.max(0, Math.min(1, elapsed / AUTOPLAY_MS));
-    setProgress(p);
-
-    if (p >= 1) {
-      startRef.current = t;
-      setProgress(0);
-    }
-
-    rafRef.current = requestAnimationFrame(tick);
-  };
-
-  const handleLink = (link) => {
-    const href = String(link || "").trim();
-    if (!href) return;
-    if (/^https?:\/\//i.test(href)) {
-      window.open(href, "_blank", "noopener,noreferrer");
-      return;
-    }
-    router.push(href);
-  };
-
+  // ─── Load slides ──────────────────────────────────────────────────────────
   useEffect(() => {
     let alive = true;
-
     const loadSlides = async () => {
       try {
         setSlidesLoading(true);
-
         const res = await fetch(`${API_BASE}/api/cms/home-hero-slides`, {
           method: "GET",
           headers: { "Content-Type": "application/json" },
           cache: "no-store",
         });
-
         const json = await res.json();
         const list = Array.isArray(json?.data) ? json.data : [];
-
         const mapped = list
           .filter((x) => x?.wl_enabled !== false)
           .sort((a, b) => (a?.wl_order ?? 0) - (b?.wl_order ?? 0))
           .map((x, idx) => ({
             id: String(x?._id || `s${idx + 1}`),
             image: String(x?.wl_image || ""),
+            category: String(x?.wl_category || ""),
             title: String(x?.wl_title || ""),
             description: String(x?.wl_description || ""),
             button: String(x?.wl_link ? "Saber mais" : ""),
@@ -111,28 +60,34 @@ export default function HeroSection() {
 
         if (!alive) return;
 
-        if (!mapped.length) {
-          setSlides([
-            {
-              id: "fallback-1",
-              image: "https://via.placeholder.com/1600x900?text=Waveled+Hero",
-              title: "Waveled LED Solutions",
-              description: "Conteúdo do HERO ainda não foi configurado no CMS.",
-              button: "Contactar",
-              link: "/contact-us",
-            },
-          ]);
-        } else {
-          setSlides(mapped);
-        }
-      } catch (_e) {
+        setSlides(
+          mapped.length
+            ? mapped
+            : [
+                {
+                  id: "fallback-1",
+                  image:
+                    "https://www.sryleddisplay.com/wp-content/uploads/2024/03/ra-series-application1.webp",
+                  category: "Projetos personalizados",
+                  title: "Painel publicitário exterior para aplicações publicitárias",
+                  description:
+                    "Soluções LED de alta performance para comunicação visual de impacto. Design robusto, certificações internacionais e suporte técnico especializado.",
+                  button: "Solicitar projeto",
+                  link: "/contact-us",
+                },
+              ]
+        );
+      } catch {
         if (!alive) return;
         setSlides([
           {
             id: "fallback-1",
-            image: "https://via.placeholder.com/1600x900?text=Waveled+Hero",
-            title: "Waveled LED Solutions",
-            description: "Não foi possível carregar os slides do HERO.",
+            image:
+              "https://www.sryleddisplay.com/wp-content/uploads/2024/03/ra-series-application1.webp",
+            category: "Projetos personalizados",
+            title: "Painel publicitário exterior para aplicações publicitárias",
+            description:
+              "Não foi possível carregar os slides. Tente novamente mais tarde.",
             button: "Contactar",
             link: "/contact-us",
           },
@@ -141,388 +96,242 @@ export default function HeroSection() {
         if (alive) setSlidesLoading(false);
       }
     };
-
     loadSlides();
-    return () => {
-      alive = false;
-    };
-  }, [API_BASE, router]);
+    return () => { alive = false; };
+  }, [API_BASE]);
 
-  useEffect(() => {
-    resetProgress();
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
+  // ─── Autoplay progress ────────────────────────────────────────────────────
+  const resetProgress = useCallback(() => {
+    startRef.current = performance.now();
+    setProgress(0);
   }, []);
 
+  const goToSlide = useCallback(
+    (idx) => {
+      if (animating || slides.length <= 1) return;
+      setAnimating(true);
+      setFadeState("fading-out");
+
+      // After fade-out (350ms), switch slide and fade in
+      setTimeout(() => {
+        setPrevIndex(activeIndex);
+        setActiveIndex(idx);
+        setFadeState("fading-in");
+        resetProgress();
+
+        // After fade-in (350ms), clear animation state
+        setTimeout(() => {
+          setFadeState("idle");
+          setPrevIndex(null);
+          setAnimating(false);
+        }, 350);
+      }, 350);
+    },
+    [animating, slides.length, resetProgress, activeIndex]
+  );
+
+  const goNext = useCallback(() => {
+    if (slides.length <= 1) return;
+    goToSlide((activeIndex + 1) % slides.length);
+  }, [activeIndex, slides.length, goToSlide]);
+
+  const goPrev = useCallback(() => {
+    if (slides.length <= 1) return;
+    goToSlide((activeIndex - 1 + slides.length) % slides.length);
+  }, [activeIndex, slides.length, goToSlide]);
+
   useEffect(() => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    pausedRef.current = userPaused;
+  }, [userPaused]);
 
-    if (shouldRun()) {
-      sliderRef.current?.slickPlay?.();
-      startRef.current = performance.now() - progress * AUTOPLAY_MS;
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    resetProgress();
+
+    const tick = (t) => {
+      if (!pausedRef.current) {
+        const elapsed = t - startRef.current;
+        const p = Math.min(1, elapsed / AUTOPLAY_MS);
+        setProgress(p);
+        if (p >= 1) {
+          setActiveIndex((prev) => {
+            const next = (prev + 1) % slides.length;
+            // Trigger fade transition for autoplay
+            setFadeState("fading-out");
+            setTimeout(() => {
+              setPrevIndex(prev);
+              setFadeState("fading-in");
+              setTimeout(() => {
+                setFadeState("idle");
+                setPrevIndex(null);
+              }, 350);
+            }, 350);
+            return next;
+          });
+          startRef.current = t;
+          setProgress(0);
+        }
+      } else {
+        startRef.current = performance.now() - progress * AUTOPLAY_MS;
+      }
       rafRef.current = requestAnimationFrame(tick);
-    } else {
-      sliderRef.current?.slickPause?.();
-    }
+    };
 
+    rafRef.current = requestAnimationFrame(tick);
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [userPaused, pausedByInteraction]);
+  }, [slides.length]);
 
-  const pauseBecauseInteraction = () => {
-    if (isHover && !userPaused) setPausedByInteraction(true);
+  // ─── Swipe handlers ───────────────────────────────────────────────────────
+  const onTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
   };
 
-  const onMouseEnter = () => setIsHover(true);
-
-  const onMouseLeave = () => {
-    setIsHover(false);
-    if (pausedByInteraction) setPausedByInteraction(false);
+  const onTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    const dy = e.changedTouches[0].clientY - touchStartY.current;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
+      dx < 0 ? goNext() : goPrev();
+    }
+    touchStartX.current = null;
+    touchStartY.current = null;
   };
 
-  const togglePlayPause = () => {
-    setUserPaused((v) => !v);
-    setPausedByInteraction(false);
+  // ─── Mouse drag ───────────────────────────────────────────────────────────
+  const onMouseDown = (e) => {
+    mouseStartX.current = e.clientX;
+    isDragging.current = false;
   };
 
-  const settings = useMemo(
-    () => ({
-      dots: true,
-      infinite: slides.length > 1,
-      slidesToShow: 1,
-      slidesToScroll: 1,
-      arrows: false,
-
-      autoplay: true,
-      autoplaySpeed: AUTOPLAY_MS,
-      pauseOnHover: false,
-      fade: true,
-      speed: 1200,
-      cssEase: "linear",
-
-      nextArrow: (
-        <NextArrow
-          onClick={() => {
-            pauseBecauseInteraction();
-            sliderRef.current?.slickNext?.();
-          }}
-        />
-      ),
-      prevArrow: (
-        <PrevArrow
-          onClick={() => {
-            pauseBecauseInteraction();
-            sliderRef.current?.slickPrev?.();
-          }}
-        />
-      ),
-
-      appendDots: (dots) => (
-        <div className="dotsWrap">
-          <ul>{dots}</ul>
-        </div>
-      ),
-      customPaging: () => <div className="dot" />,
-
-      beforeChange: (_oldIndex, newIndex) => setActiveIndex(newIndex),
-      afterChange: (index) => {
-        setActiveIndex(index);
-        resetProgress();
-      },
-    }),
-    [AUTOPLAY_MS, isHover, userPaused, slides.length]
-  );
-
-  const onClickCapture = (e) => {
-    const target = e.target;
-    if (!target) return;
-
-    const inDots = typeof target.closest === "function" && target.closest(".slick-dots");
-    const inArrow = typeof target.closest === "function" && target.closest(".navArrow");
-
-    if (inDots || inArrow) pauseBecauseInteraction();
+  const onMouseMove = (e) => {
+    if (mouseStartX.current === null) return;
+    if (Math.abs(e.clientX - mouseStartX.current) > 8) isDragging.current = true;
   };
 
-  const size = 44;
-  const stroke = 3.5;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const dash = c * progress;
+  const onMouseUp = (e) => {
+    if (mouseStartX.current === null) return;
+    const dx = e.clientX - mouseStartX.current;
+    if (isDragging.current && Math.abs(dx) > 40) {
+      dx < 0 ? goNext() : goPrev();
+    }
+    mouseStartX.current = null;
+    isDragging.current = false;
+  };
+
+  // ─── Link handler ─────────────────────────────────────────────────────────
+  const handleLink = (link) => {
+    if (isDragging.current) return;
+    const href = String(link || "").trim();
+    if (!href) return;
+    if (/^https?:\/\//i.test(href)) {
+      window.open(href, "_blank", "noopener,noreferrer");
+      return;
+    }
+    router.push(href);
+  };
+
+  // ─── Render ───────────────────────────────────────────────────────────────
+  const barWidth = `${progress * 100}%`;
+
+  // Determine CSS class for content fade
+  const getContentClass = (i) => {
+    if (i !== activeIndex) return "hero-slide-content";
+    if (fadeState === "fading-out") return "hero-slide-content active fading-out";
+    if (fadeState === "fading-in") return "hero-slide-content active fading-in";
+    return "hero-slide-content active";
+  };
+
+  const getImgClass = (i) => {
+    if (i === activeIndex) {
+      if (fadeState === "fading-out") return "hero-bg-img active fading-out";
+      if (fadeState === "fading-in") return "hero-bg-img active fading-in";
+      return "hero-bg-img active";
+    }
+    // Keep previous slide visible during fade-out phase
+    if (i === prevIndex && (fadeState === "fading-out" || fadeState === "fading-in")) {
+      return "hero-bg-img prev-visible";
+    }
+    return "hero-bg-img";
+  };
 
   return (
-    <section className="heroFull home-hero-full">
-      <div className="heroWrap" onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} onClickCapture={onClickCapture}>
-        <button
-          type="button"
-          className="miniLoader d-none"
-          onClick={togglePlayPause}
-          aria-label={userPaused ? "Reproduzir slider" : "Pausar slider"}
-          title={userPaused ? "Play" : "Pause"}
-        >
-          <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="ring" aria-hidden="true">
-            <circle className="ringBg" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
-            <circle
-              className="ringProg"
-              cx={size / 2}
-              cy={size / 2}
-              r={r}
-              strokeWidth={stroke}
-              strokeDasharray={`${dash} ${c - dash}`}
-              transform={`rotate(-90 ${size / 2} ${size / 2})`}
-            />
-          </svg> 
-          <span className="miniIcon d-none" aria-hidden="true">
-            {userPaused ? <FaPlay /> : <FaPause />}
-          </span>
-        </button>
+    <section
+      className="heroFull home-hero-full"
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+      onMouseDown={onMouseDown}
+      onMouseMove={onMouseMove}
+      onMouseUp={onMouseUp}
+      onMouseLeave={() => {
+        mouseStartX.current = null;
+        isDragging.current = false;
+      }}
+    >
+      <section className="home-hero-media-area">
 
-        <Slider ref={sliderRef} {...settings} className="heroSlider">
-          {slides.map((s) => (
-            <div key={s.id} className="slide"> 
-              <div className="media">
-                <img src={s.image} alt={s.title} className="bg" />
-                <div className="overlay" />
-              </div> 
-              <div className="content"> 
-                  <h1 className="title"  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(s.title),}}></h1> 
-                  <p className="desc"  dangerouslySetInnerHTML={{__html: DOMPurify.sanitize(s.description),}}></p> 
-                <div className="actions">
-                  <button type="button" className="tekup-default-btn" onClick={() => handleLink(s.link || "/about-us")}>
-                    {s.button || "Saber mais"}
-                  </button>
-                </div>
-              </div>
+        {slides.map((s, i) => (
+          <img
+            key={s.id}
+            src={s.image}
+            alt={s.title}
+            className={getImgClass(i)}
+            draggable={false}
+          />
+        ))}
+
+        <div className="home-hero-over">
+          <aside className="home-over-content">
+            {slides.map((s, i) => (
+              <article
+                key={s.id}
+                className={getContentClass(i)}
+                aria-hidden={i !== activeIndex}
+              >
+                {s.category && <div className="box-cat">{s.category}</div>}
+                <h1
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(s.title) }}
+                />
+                <p
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(s.description) }}
+                />
+                {s.button && (
+                  <div className="d-flex">
+                    <button
+                      className="tekup-default-btn"
+                      type="button"
+                      onClick={() => handleLink(s.link || "/about-us")}
+                    >
+                      {s.button} <GoArrowRight />
+                    </button>
+                  </div>
+                )}
+              </article>
+            ))}
+
+            <div className="carousel-tracker">
+              {slides.map((s, i) => (
+                <div
+                  key={s.id}
+                  className={`dot ${i === activeIndex ? " active" : ""}`}
+                  onClick={() => goToSlide(i)}
+                  role="button"
+                  aria-label={`Ir para slide ${i + 1}`}
+                />
+              ))}
             </div>
-          ))}
-        </Slider> 
-        {slidesLoading ? <div className="loadingBadge placeholder-glow"></div> : null}
-      </div>
+          </aside>
+        </div>
 
-      <style jsx>{`
-        .heroFull {
-          width: 100%;
-          margin: 0; 
-          padding: 0;
-          background: #0b0f1a;
-          position:relative;
-        }
+        <div className="hero-bar-track">
+          <div className="hero-bar-fill" style={{ width: barWidth }} />
+        </div>
 
-        .heroWrap {
-          position: relative;
-          width: 100%;
-        }
+        {slidesLoading && <div className="loadingBadge placeholder-glow" />}
 
-        .loadingBadge {
-          position: absolute;
-          top: 0px;
-          left: 0px;
-          z-index: 10;
-          width:100%;
-          height:100vh;
-        }
-
-        :global(.heroSlider) {
-          width: 100%;
-        }
-
-        :global(.heroSlider .slick-list),
-        :global(.heroSlider .slick-track),
-        .slide {
-          height: calc(115vh - 0px);
-          min-height: 520px;
-        }
-
-        .slide {
-          position: relative;
-          width: 100%;
-          overflow: hidden;
-        }
-
-        .media {
-          position: absolute;
-          inset: 0;
-        }
-
-          
-         .bg {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-          transform: translateZ(0);
-          filter: saturate(1.05) contrast(1.02);
-        }
-
-        .overlay {
-          position: absolute;
-          inset: 0;
-          pointer-events: none;
-          background: radial-gradient(
-              1200px 820px at 10% 90%,
-              rgba(0, 0, 0, 0.92) 0%,
-              rgba(0, 0, 0, 0.68) 30%,
-              rgba(0, 0, 0, 0.28) 60%,
-              rgba(0, 0, 0, 0) 82%
-            ),
-            linear-gradient(
-              to top,
-              rgba(0, 0, 0, 0.62) 0%,
-              rgba(0, 0, 0, 0.28) 35%,
-              rgba(0, 0, 0, 0) 72%
-            );
-        }
-
-        .content {
-          position: absolute;
-          left: clamp(16px, 4vw, 56px);
-          bottom: clamp(16px, 4vw, 56px);
-          max-width: 920px; 
-          padding-bottom:50px;
-          z-index: 2;
-        }
-
-        .title {
-          margin: 0;
-          color: #fff;
-          font-size: clamp(30px, 4.2vw, 68px);
-          line-height: 1.09;
-          letter-spacing: -0.03em; 
-          max-width: 900px; 
-          text-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
-        }
-
-        .desc {
-          margin: 14px 0 0;
-          color: rgba(255, 255, 255, 0.9);
-          font-size: clamp(14px, 1.25vw, 18px);
-          line-height: 1.55;
-          max-width: 62ch;
-          text-shadow: 0 14px 46px rgba(0, 0, 0, 0.55);
-        }
-
-        .actions {
-          margin-top: 18px;
-          display: flex;
-          gap: 10px;
-          flex-wrap: wrap;
-        }
-
-        /* ---------- MINI LOADER (top right) ---------- */
-        .miniLoader {
-          position: absolute;
-          top: 18px;
-          right: 18px;
-          z-index: 9;
-          width: 54px;
-          height: 54px;
-          border-radius: 999px;
-          border: 1px solid rgba(255, 255, 255, 0.18);
-          background: rgba(0, 0, 0, 0.32);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
-          display: grid;
-          place-items: center;
-          cursor: pointer;
-        }
-
-        .ring {
-          position: absolute;
-          inset: 0;
-        }
-
-        .ringBg {
-          fill: none;
-          stroke: rgba(255, 255, 255, 0.22);
-          stroke-linecap: round;
-        }
-
-        .ringProg {
-          fill: none;
-          stroke: rgba(255, 255, 255, 0.92);
-          stroke-linecap: round;
-          transition: stroke-dasharray 80ms linear;
-        }
-
-        .miniIcon {
-          width: 30px;
-          height: 30px;
-          border-radius: 999px;
-          display: grid;
-          place-items: center;
-          background: rgba(255, 255, 255, 0.1);
-          color: #fff;
-          font-size: 16px;
-        }
-
-        /* ---------- ARROWS ---------- */
-        :global(.navArrow) {
-          position: absolute;
-          top: 50%;
-          transform: translateY(-50%);
-          z-index: 6;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 100%;
-          background: #ffffff;
-          color: #0b0f1a;
-          border: 0;
-          box-shadow: 0 8px 28px rgba(11, 15, 26, 0.12);
-          cursor: pointer;
-          height: 55px;
-          width: 55px;
-        }
-
-        :global(.navArrow .icon) {
-          font-size: 22px;
-          line-height: 1;
-          color: #0b0f1a;
-        }
-
-        :global(.navPrev) {
-          left: 16px;
-        }
-        :global(.navNext) {
-          right: 16px;
-        }
-
-        :global(.dotsWrap) {
-          position: absolute;
-          left: clamp(16px, 4vw, 56px);
-          bottom: 18px;
-          z-index: 7;
-        }
-
-        :global(.dotsWrap ul) {
-          display: inline-flex !important;
-          gap: 8px;
-          padding: 10px 12px;
-          margin: 0;
-          border-radius: 999px;
-          background: rgba(0, 0, 0, 0.35);
-          border: 1px solid rgba(255, 255, 255, 0.14);
-          list-style: none;
-        }
-
-        :global(.dot) {
-          width: 10px;
-          height: 10px;
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.35);
-          transition: width 260ms ease, background 260ms ease;
-        }
-
-        :global(.slick-dots li.slick-active .dot) {
-          width: 28px;
-          background: rgba(255, 255, 255, 0.92);
-        }
-
-        :global(.slick-dots li button:before) {
-          display: none;
-        }
-      `}</style>
+      </section>
     </section>
   );
 }

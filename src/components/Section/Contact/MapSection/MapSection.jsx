@@ -13,7 +13,7 @@ const MapSection = () => {
         <div className="image">
           <img
             className="blurhash-auto"
-            src="https://exportech.com.pt/static/media/1.2.f39b0282c15b58a90af8.webp"
+            src="https://ik.imagekit.io/fsobpyaa5i/IMG_8401%20(1).jpg"
             alt="Sede Exportech Lisboa"
           />
         </div>
@@ -24,7 +24,7 @@ const MapSection = () => {
             Rua Fernando Farinha nº 2A e 2B Braço de Prata - Lisboa 1950-448
             <br />
             <br />
-            +351 210 353 555 | +351 212 456 082
+            +351 210 353 555 | +351 962 607 803
             <br />
             sales@waveled.com
           </p>
@@ -70,7 +70,7 @@ const MapSection = () => {
             Estrada do Contador nº 25 - Fracção B Sesmaria do Colaço 2130-223 Benavente
             <br />
             <br />
-            +351 210 353 555 | +351 967 018 509
+            +351 210 353 555 | +351 962 607 803
             <br />
              sales@waveled.com
           </p>
